@@ -1,0 +1,14 @@
+# secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# deps and build
+/node_modules/
+/dist/
+/.netlify/
+/build/
+*.log
+.DS_Store
