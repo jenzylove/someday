@@ -1,0 +1,56 @@
+// Every setting the functions read. Secrets come from Netlify environment variables, never from code.
+function num(name: string, fallback: number): number {
+  const v = Number(process.env[name]);
+  return Number.isFinite(v) && v > 0 ? v : fallback;
+}
+
+export const env = {
+  get siteUrl() {
+    return (process.env.SITE_URL || process.env.URL || 'http://localhost:8888').replace(/\/$/, '');
+  },
+  get xClientId() {
+    return process.env.X_CLIENT_ID ?? '';
+  },
+  get xClientSecret() {
+    return process.env.X_CLIENT_SECRET ?? '';
+  },
+  get apifyToken() {
+    return process.env.APIFY_TOKEN ?? '';
+  },
+  get apifyActor() {
+    return process.env.APIFY_ACTOR || 'apidojo~tweet-scraper';
+  },
+  get tokenSecret() {
+    return process.env.TOKEN_SECRET ?? '';
+  },
+  get netlifyClientId() {
+    return process.env.NETLIFY_OAUTH_CLIENT_ID ?? '';
+  },
+  get netlifyClientSecret() {
+    return process.env.NETLIFY_OAUTH_CLIENT_SECRET ?? '';
+  },
+  get dailyBudgetUsd() {
+    return num('DAILY_BUDGET_USD', 10);
+  },
+  get maxBookmarks() {
+    return Math.min(num('MAX_BOOKMARKS', 200), 800);
+  },
+  // Prices are settings so they can match the X developer console without a code change.
+  get prices() {
+    return {
+      xReadPerPost: num('X_READ_USD_PER_POST', 0.005),
+      xWritePerCall: num('X_WRITE_USD_PER_CALL', 0.01),
+      apifyPerPost: num('APIFY_USD_PER_POST', 0.0004),
+      aiInPerMTok: num('AI_USD_PER_MTOK_IN', 0.1),
+      aiOutPerMTok: num('AI_USD_PER_MTOK_OUT', 0.5),
+    };
+  },
+  get secureCookies() {
+    return this.siteUrl.startsWith('https://');
+  },
+};
+
+/** Model used through Netlify AI Gateway. */
+export function aiModel(): string {
+  return process.env.AI_MODEL || 'claude-haiku-5-5';
+}
