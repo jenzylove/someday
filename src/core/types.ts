@@ -15,6 +15,8 @@ export interface Post {
   createdAt: string; // ISO time the post was written (not when it was saved)
   authorId: string;
   authorHandle: string | null;
+  authorName?: string | null;
+  authorAvatar?: string | null;
   links: string[]; // expanded outside links found in the post
   metrics: PostMetrics;
 }
@@ -25,7 +27,16 @@ export interface Persona {
   postIds: string[]; // the saves that prove it
 }
 
+export interface Lane {
+  name: string;
+  postIds: string[]; // the user's own posts behind it
+}
+
 export interface MonthCount {
   month: number; // 1 to 12
   count: number;
 }
+
+export type LinkStatus = 'alive' | 'dead' | 'blocked';
+
+export type SaveState = 'pile' | 'got_it' | 'kept' | 'let_go';

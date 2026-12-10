@@ -1,0 +1,28 @@
+{
+  "data": [
+    {
+      "id": "1001",
+      "text": "How I priced my first SaaS &amp; why I was wrong https://t.co/abc",
+      "created_at": "2026-03-04T10:00:00.000Z",
+      "author_id": "u1",
+      "public_metrics": { "retweet_count": 12, "reply_count": 4, "like_count": 300, "quote_count": 2, "impression_count": 51000 },
+      "entities": { "urls": [
+        { "expanded_url": "https://example.com/pricing", "unwound_url": "https://blog.example.com/pricing" },
+        { "expanded_url": "https://x.com/someone/status/1/photo/1" }
+      ] }
+    },
+    {
+      "id": "1002",
+      "text": "short version",
+      "note_tweet": { "text": "The long version of a thread opener that X stores as a note" },
+      "created_at": "2026-03-20T10:00:00.000Z",
+      "author_id": "u2",
+      "public_metrics": { "retweet_count": 0, "reply_count": 0, "like_count": 5, "quote_count": 0 }
+    }
+  ],
+  "includes": { "users": [
+    { "id": "u1", "username": "founderjane", "name": "Jane", "profile_image_url": "https://pbs.twimg.com/a.jpg" },
+    { "id": "u2", "username": "writerbob", "name": "Bob" }
+  ] },
+  "meta": { "next_token": "next1", "result_count": 2 }
+}
