@@ -1,0 +1,60 @@
+import { preview, type PostPreview, type Story } from '../../src/core/story';
+import type { ThemeId } from '../../src/core/ai-parse';
+import type { Post } from '../../src/core/types';
+
+export interface PageData {
+  year: number;
+  handle: string;
+  name: string | null;
+  avatar: string | null;
+  bio: string;
+  intro: string;
+  theme: ThemeId;
+  personas: { name: string; emoji: string; saves: number }[];
+  bangers: PostPreview[];
+  lanes: { name: string; posts: number; proof: PostPreview[] }[];
+  numbers: {
+    posts: number;
+    views: number;
+    postsWithViews: number;
+    likes: number;
+    bestMonth: number | null;
+  } | null;
+  readingList: PostPreview[];
+}
+
+/** Everything on the page comes from the stored story, the kept list, or words the user approved. */
+export function buildPageData(input: {
+  story: Story;
+  kept: Post[];
+  words: { bio: string; intro: string };
+  theme: ThemeId;
+  hiddenPersonas: string[];
+}): PageData {
+  const { story } = input;
+  const hidden = new Set(input.hiddenPersonas);
+  return {
+    year: story.year,
+    handle: story.user.handle,
+    name: story.user.name,
+    avatar: story.user.avatar,
+    bio: input.words.bio,
+    intro: input.words.intro,
+    theme: input.theme,
+    personas: story.personas
+      .filter((p) => !hidden.has(p.name))
+      .map((p) => ({ name: p.name, emoji: p.emoji, saves: p.postIds.length })),
+    bangers: story.made?.bangers ?? [],
+    lanes: story.lanes.map((l) => ({ name: l.name, posts: l.postIds.length, proof: l.proof })),
+    numbers: story.made
+      ? {
+          posts: story.made.posts,
+          views: story.made.views,
+          postsWithViews: story.made.postsWithViews,
+          likes: story.made.likes,
+          bestMonth: story.made.busiestMonth?.month ?? null,
+        }
+      : null,
+    readingList: input.kept.slice(0, 12).map(preview),
+  };
+}
