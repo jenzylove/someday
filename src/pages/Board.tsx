@@ -1,0 +1,105 @@
+import { useEffect, useState } from 'react';
+import type { BoardRow } from '../core/board';
+import { Avatar } from '../components/Avatar';
+import { Footer } from '../components/Footer';
+import { Header } from '../components/Header';
+import { get, plain } from '../lib/api';
+import { full, plural } from '../lib/format';
+import { useReveal } from '../lib/hooks';
+import type { Me } from '../lib/types';
+import './board.css';
+
+interface BoardData {
+  people: number;
+  authors: { handle: string; name: string | null; avatar: string | null; people: number }[];
+  personas: BoardRow[];
+}
+
+export default function Board() {
+  const [data, setData] = useState<BoardData | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [me, setMe] = useState<Me | null>(null);
+  const ref = useReveal<HTMLDivElement>();
+
+  useEffect(() => {
+    get<BoardData>('/api/board').then(setData, (e) => setError(plain(e)));
+    get<Me>('/api/me').then(setMe, () => null);
+  }, []);
+
+  const top = Math.max(1, data?.authors[0]?.people ?? 1);
+  const topP = Math.max(1, data?.personas[0]?.people ?? 1);
+
+  return (
+    <div ref={ref} className="board">
+      <Header signedIn={!!me?.user} />
+      <main>
+        <section className="bd-hero">
+          <p className="mono">The board</p>
+          <h1>
+            The Internet's <span className="serif">Bookmarks</span> 2026
+          </h1>
+          <p className="bd-people">
+            {data ? (
+              <>
+                From <b>{plural(data.people, 'person', 'people')}</b> so far. Counts are people, not saves, so one big saver
+                can't tip it.
+              </>
+            ) : error ? (
+              error
+            ) : (
+              'Counting…'
+            )}
+          </p>
+        </section>
+
+        {data && data.people === 0 && (
+          <section className="bd-empty">
+            <p>Nobody is on the board yet. Be the first.</p>
+            <a className="btn mark" href="/api/auth/x/start">
+              Sign in with X
+            </a>
+          </section>
+        )}
+
+        {data && data.authors.length > 0 && (
+          <section className="bd-sec">
+            <h2 className="reveal">Most saved accounts</h2>
+            <ol className="bd-list">
+              {data.authors.map((a, i) => (
+                <li key={a.handle} className="reveal" style={{ ['--k' as string]: a.people / top }}>
+                  <span className="bd-rank mono">{String(i + 1).padStart(2, '0')}</span>
+                  <Avatar src={a.avatar} name={a.name ?? a.handle} size={40} />
+                  <a href={`https://x.com/${a.handle}`} target="_blank" rel="noopener noreferrer" className="bd-who">
+                    <b>{a.name ?? `@${a.handle}`}</b>
+                    <span>@{a.handle}</span>
+                  </a>
+                  <span className="bd-n">{full(a.people)}</span>
+                  <i className="bd-bar" aria-hidden="true" />
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+
+        {data && data.personas.length > 0 && (
+          <section className="bd-sec">
+            <h2 className="reveal">Who everyone tried to become</h2>
+            <ol className="bd-list">
+              {data.personas.map((p, i) => (
+                <li key={p.label} className="reveal" style={{ ['--k' as string]: p.people / topP }}>
+                  <span className="bd-rank mono">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="bd-who">
+                    <b>{p.label}</b>
+                  </span>
+                  <span className="bd-n">{plural(p.people, 'person', 'people')}</span>
+                  <i className="bd-bar" aria-hidden="true" />
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
+      </main>
+      <Footer />
+    </div>
+  );
+}
