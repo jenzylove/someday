@@ -1,10 +1,28 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { StrictMode, Suspense, lazy } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import './index.css';
+import { Landing } from './pages/Landing';
+
+const AppPage = lazy(() => import('./pages/AppPage'));
+const Clear = lazy(() => import('./pages/Clear'));
+const Portfolio = lazy(() => import('./pages/Portfolio'));
+const Board = lazy(() => import('./pages/Board'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <BrowserRouter>
+      <Suspense fallback={<div className="page-note" aria-busy="true" />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/app" element={<AppPage />} />
+          <Route path="/clear" element={<Clear />} />
+          <Route path="/u/:handle" element={<Portfolio />} />
+          <Route path="/board" element={<Board />} />
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </BrowserRouter>
   </StrictMode>,
-)
+);
