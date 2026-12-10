@@ -1,0 +1,254 @@
+.clear {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.cl-main {
+  flex: 1;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+}
+.cl-count {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-bottom: 18px;
+}
+.cl-count b {
+  font-size: 56px;
+  line-height: 1;
+  letter-spacing: -0.05em;
+}
+.cl-count span {
+  color: var(--ink-3);
+}
+.cl-meter {
+  grid-column: 1 / -1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--paper-2);
+  margin-top: 10px;
+  position: relative;
+  overflow: hidden;
+}
+.cl-meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--mark);
+  transform-origin: left;
+  transform: scaleX(var(--k));
+  transition: transform 0.5s var(--ease);
+}
+.cl-stack {
+  position: relative;
+  flex: 1;
+  min-height: 360px;
+}
+.cl-card {
+  position: relative;
+  z-index: 2;
+  background: var(--paper);
+  border-radius: 28px;
+  padding: 18px;
+  box-shadow: 0 1px 0 var(--line), 0 24px 50px -28px color-mix(in oklab, var(--ink) 60%, transparent), inset 0 0 0 1.5px var(--line);
+  touch-action: none;
+  cursor: grab;
+  transition: transform 0.35s var(--spring), opacity 0.26s;
+  animation: card-in 0.45s var(--spring);
+}
+@keyframes card-in {
+  from {
+    transform: translateY(16px) scale(0.96);
+    opacity: 0;
+  }
+}
+.cl-card.dragging {
+  transition: none;
+  cursor: grabbing;
+}
+.cl-card.under {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transform: translateY(calc(var(--n) * 10px)) scale(calc(1 - var(--n) * 0.04));
+  opacity: calc(1 - var(--n) * 0.35);
+  animation: none;
+  cursor: default;
+}
+.cl-card.leave-got_it {
+  transform: translate(120%, 20px) rotate(16deg);
+  opacity: 0;
+}
+.cl-card.leave-kept {
+  transform: translateY(-120%) rotate(-4deg);
+  opacity: 0;
+}
+.cl-card.leave-let_go {
+  transform: translate(-120%, 30px) rotate(-16deg);
+  opacity: 0;
+}
+.ghost-card {
+  min-height: 320px;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+@keyframes shimmer {
+  50% {
+    opacity: 0.5;
+  }
+}
+.cl-card .post-card {
+  background: transparent;
+  padding: 0;
+}
+.cl-card .post-card p {
+  font-size: 18px;
+}
+.cl-summary {
+  background: var(--paper-2);
+  border-radius: 18px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.cl-summary .mono {
+  color: var(--mark);
+  text-transform: uppercase;
+}
+.cl-summary p {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+.cl-date {
+  color: var(--ink-3);
+  margin: 14px 0 0;
+}
+.cl-stamp {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 3;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-weight: 800;
+  transform: rotate(8deg);
+  box-shadow: inset 0 0 0 3px currentColor;
+}
+.cl-stamp.got_it {
+  color: var(--good);
+}
+.cl-stamp.kept {
+  color: var(--mark);
+}
+
+.cl-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 8px;
+  margin-top: 24px;
+}
+.act {
+  display: grid;
+  gap: 2px;
+  align-content: center;
+  justify-items: center;
+  border: 0;
+  border-radius: 22px;
+  min-height: 76px;
+  padding: 10px 8px;
+  cursor: pointer;
+  background: var(--paper-2);
+  transition: transform 0.25s var(--spring);
+  text-align: center;
+}
+.act:active {
+  transform: scale(0.95);
+}
+.act span {
+  font-weight: 800;
+  font-size: 16px;
+}
+.act small {
+  font-size: 12px;
+  color: var(--ink-3);
+  line-height: 1.2;
+}
+.act.keep {
+  background: var(--mark);
+  color: var(--mark-ink);
+}
+.act.keep small {
+  color: inherit;
+  opacity: 0.75;
+}
+.act.got {
+  background: var(--ink);
+  color: var(--paper);
+}
+.act.got small {
+  color: inherit;
+  opacity: 0.65;
+}
+.act.let span {
+  color: var(--bad);
+}
+.act:disabled {
+  opacity: 0.6;
+}
+.cl-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+  min-height: 40px;
+}
+.cl-keys {
+  color: var(--ink-3);
+  margin: 0;
+}
+@media (hover: none) {
+  .cl-keys {
+    display: none;
+  }
+}
+
+.cleared {
+  text-align: center;
+  padding: 8vh 0;
+  animation: rise 0.8s var(--ease) both;
+}
+.cleared .mono {
+  color: var(--mark);
+  text-transform: uppercase;
+}
+.cleared h1 {
+  font-size: clamp(64px, 20vw, 120px);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  margin: 8px 0 14px;
+}
+.cleared h1 .serif {
+  color: var(--mark);
+}
+.cleared p {
+  color: var(--ink-2);
+}
+.cleared-actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 28px;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
