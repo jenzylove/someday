@@ -1,0 +1,14 @@
+[
+  { "id": "2001", "fullText": "Shipped my side project today", "createdAt": "Tue Feb 10 09:00:00 +0000 2026",
+    "likeCount": 80, "retweetCount": 5, "replyCount": 3, "quoteCount": 1, "viewCount": 9000,
+    "author": { "userName": "dollar", "id": "me", "name": "Dollar" }, "isReply": false },
+  { "id": "2002", "fullText": "@someone agreed", "createdAt": "Tue Feb 10 10:00:00 +0000 2026",
+    "likeCount": 1, "author": { "userName": "dollar", "id": "me" }, "isReply": true },
+  { "id": "2003", "fullText": "RT @other: something", "createdAt": "Tue Feb 10 11:00:00 +0000 2026",
+    "author": { "userName": "dollar", "id": "me" } },
+  { "id": "2001", "fullText": "Shipped my side project today", "createdAt": "Tue Feb 10 09:00:00 +0000 2026",
+    "author": { "userName": "dollar", "id": "me" } },
+  { "id": "2004", "fullText": "Read this https://t.co/x", "createdAt": "2026-05-01T12:00:00Z",
+    "likes": "12", "views": null, "entities": { "urls": [ { "expanded_url": "https://github.com/dollar/repo" } ] },
+    "author": { "userName": "Dollar", "id": "me" } }
+]
