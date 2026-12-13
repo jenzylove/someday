@@ -56,6 +56,25 @@ export interface Story {
     bangers: PostPreview[];
   } | null;
   lanes: (Lane & { proof: PostPreview[] })[];
+
+  // ---- Added Dec 13 (depth pass). Optional so stories stored before this still render. ----
+
+  /** Saves in the pile whose post is 90+ days old, oldest first, up to 3. "Posted 7 months ago. Still here." */
+  forgotten?: PostPreview[];
+  /** Every own post this year as compact points, so the browser can chart months, weekdays and hours in local time. */
+  timeline?: { t: string; views: number | null; likes: number }[];
+  /** Own posts per month this year, and the months where we hit the per month read limit (show "50+"). */
+  madeMonths?: { months: MonthCount[]; cappedMonths: number[] };
+  /** Same numbers for last year, for the "you vs 2025" slide. Null when last year could not be read. */
+  lastYear?: {
+    year: number;
+    posts: number;
+    views: number;
+    likes: number;
+    best: PostPreview | null;
+    months: MonthCount[];
+    cappedMonths: number[];
+  } | null;
 }
 
 export interface StoryInput {
@@ -130,6 +149,10 @@ export type SlideKind =
   | 'debt'
   | 'turn'
   | 'lanes'
+  | 'forgotten' // a save from months ago, still in the pile
+  | 'year' // own posts month by month, best weekday and hour
+  | 'banger' // the biggest own post, full screen
+  | 'versus' // this year against last year
   | 'share';
 
 export interface Slide {
