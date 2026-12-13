@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { THEMES, type ThemeId } from '../core/ai-parse';
-import { Avatar } from '../components/Avatar';
 import { Mark } from '../components/Logo';
-import { PostCard } from '../components/PostCard';
 import { ApiError, get, plain, post } from '../lib/api';
-import { MONTHS, plural, short } from '../lib/format';
+import { full, MONTHS, plural, short } from '../lib/format';
+import { Face, Line, Marquee, Odo, Shape, Words } from '../story/bits';
 import { useReveal, useToast } from '../lib/hooks';
 import type { Me } from '../lib/types';
 import type { PageData } from '../../netlify/lib/page-data';
 import './portfolio.css';
 
-interface PageResponse {
+export interface PageResponse {
   page: PageData;
   published: boolean;
   isOwner: boolean;
@@ -32,11 +31,11 @@ const CLAIM: Record<string, string> = {
   unavailable: "Putting pages on Netlify isn't switched on here yet.",
 };
 
-export default function Portfolio() {
+export default function Portfolio({ preview }: { preview?: PageResponse } = {}) {
   const { handle = '' } = useParams();
   const [params, setParams] = useSearchParams();
-  const [data, setData] = useState<PageResponse | null>(null);
-  const [state, setState] = useState<'loading' | 'missing' | 'building' | 'ready'>('loading');
+  const [data, setData] = useState<PageResponse | null>(preview ?? null);
+  const [state, setState] = useState<'loading' | 'missing' | 'building' | 'ready'>(preview ? 'ready' : 'loading');
   const [editing, setEditing] = useState(false);
   const [toast, showToast] = useToast();
   const ref = useReveal<HTMLDivElement>();
@@ -72,6 +71,7 @@ export default function Portfolio() {
   };
 
   useEffect(() => {
+    if (preview) return setData(preview);
     load();
     const c = params.get('claim');
     if (c && CLAIM[c]) {
@@ -80,7 +80,7 @@ export default function Portfolio() {
       setParams(params, { replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [handle]);
+  }, [handle, preview]);
 
   if (state === 'loading') return <div className="page-note" aria-busy="true" />;
   if (state === 'building')
@@ -128,35 +128,36 @@ export default function Portfolio() {
     }
   };
 
+  const name = p.name ?? p.handle;
+  const n = p.numbers;
+  const [lead, ...rest] = p.bangers;
+  const metric = (b: (typeof p.bangers)[number]) => (b.metrics.views !== null ? { n: short(b.metrics.views), k: 'views' } : { n: short(b.metrics.likes), k: 'likes' });
+
   return (
-    <div ref={ref} className={`pf theme-${p.theme}`}>
+    <div ref={ref} className={`pf grain theme-${p.theme}`}>
       {data.isOwner && (
         <OwnerBar
           data={data}
           onPublish={publish}
-          onTheme={(theme) => build({ theme })}
+          onTheme={(theme) => (preview ? setData({ ...data, page: { ...p, theme } }) : build({ theme }))}
           onEdit={() => setEditing(true)}
           onCopyLink={() => copy(pageUrl, 'Link copied.')}
         />
       )}
 
-      <header className="pf-hero">
+      <header className="pf-hero rv">
+        <Shape kind={p.theme === 'signal' ? 'ring' : p.theme === 'kinetic' ? 'burst' : 'disc'} d={150} style={{ right: '-10vw', top: '2vw', width: 'min(36vw, 440px)' }} />
         <div className="pf-who">
-          <Avatar src={p.avatar} name={p.name ?? p.handle} size={84} />
-          <div>
-            <span className="pf-handle">@{p.handle}</span>
-            <span className="pf-year">{p.year} portfolio</span>
-          </div>
+          <Face src={p.avatar} name={name} className="pop" style={{ ['--d' as string]: '100ms' }} />
+          <span className="pf-tag">
+            @{p.handle} <i>·</i> {p.year} portfolio
+          </span>
         </div>
         <h1 className="pf-name">
-          {(p.name ?? p.handle).split(' ').map((w, i) => (
-            <span key={i} style={{ animationDelay: `${i * 90}ms` }}>
-              {w}{' '}
-            </span>
-          ))}
+          <Words text={name} d={200} step={110} />
         </h1>
         {p.bio && (
-          <p className="pf-bio">
+          <p className="pf-bio rise" style={{ ['--d' as string]: '550ms' }}>
             {p.bio}
             {data.isOwner && (
               <button className="pf-copy" onClick={() => copy(p.bio, 'Bio copied. Paste it on X.')}>
@@ -165,82 +166,132 @@ export default function Portfolio() {
             )}
           </p>
         )}
-        {p.intro && <p className="pf-intro">{p.intro}</p>}
-        <div className="pf-marquee" aria-hidden="true">
-          <div>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <span key={i}>{p.lanes.length ? p.lanes.map((l) => l.name).join(' · ') : (p.name ?? p.handle)} · </span>
-            ))}
-          </div>
-        </div>
+        {p.intro && (
+          <p className="pf-intro rise" style={{ ['--d' as string]: '700ms' }}>
+            {p.intro}
+          </p>
+        )}
       </header>
 
-      {p.bangers.length > 0 && (
-        <section className="pf-sec">
-          <h2 className="reveal">Best posts of {p.year}</h2>
-          <p className="pf-sub reveal">Ranked by likes, reposts, replies and views, as X reports them.</p>
-          <div className="pf-bangers">
-            {p.bangers.map((b, i) => (
-              <div key={b.id} className="reveal" style={{ transitionDelay: `${(i % 3) * 70}ms` }}>
-                <PostCard post={b} />
-              </div>
-            ))}
-          </div>
+      {p.lanes.length > 0 && (
+        <div className="pf-band rv">
+          <Marquee text={p.lanes.map((l) => l.name).join(' ✦ ')} />
+        </div>
+      )}
+
+      {n && (
+        <section className="pf-sec pf-numbers rv">
+          <p className="pf-kick">
+            <Line>{p.year} in numbers</Line>
+          </p>
+          <p className="pf-sentence">
+            <Line d={100}>
+              I posted <b className="num">
+                <Odo text={full(n.posts)} d={250} />
+              </b>{' '}
+              times
+            </Line>
+            {n.postsWithViews > 0 && (
+              <Line d={220}>
+                to <b className="num acc">
+                  <Odo text={short(n.views)} d={400} />
+                </b>{' '}
+                views
+              </Line>
+            )}
+            <Line d={340}>
+              and <b className="num">
+                <Odo text={short(n.likes)} d={550} />
+              </b>{' '}
+              likes.
+            </Line>
+            {n.bestMonth && (
+              <Line d={460}>
+                Busiest in <span className="serif">{MONTHS[n.bestMonth - 1]}.</span>
+              </Line>
+            )}
+          </p>
+          {n.postsWithViews > 0 && n.postsWithViews < n.posts && <p className="pf-fine">Views counted on {plural(n.postsWithViews, 'post')} where X reports them.</p>}
+        </section>
+      )}
+
+      {lead && (
+        <section className="pf-sec pf-wall rv">
+          <p className="pf-kick">
+            <Line>The bangers</Line>
+          </p>
+          <h2 className="pf-h">
+            <Line d={100}>Best posts</Line>
+            <Line d={200}>
+              <span className="serif">of {p.year}.</span>
+            </Line>
+          </h2>
+          <a className="pf-lead reveal" href={lead.url ?? undefined} target="_blank" rel="noopener noreferrer">
+            <span className="pf-rank">#1</span>
+            <span className="pf-big">
+              {metric(lead).n} <i>{metric(lead).k}</i>
+            </span>
+            <p>{lead.text}</p>
+            <span className="pf-meta">
+              {short(lead.metrics.likes)} likes · {short(lead.metrics.reposts)} reposts · {short(lead.metrics.replies)} replies ·{' '}
+              {new Date(lead.createdAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}
+            </span>
+          </a>
+          {rest.length > 0 && (
+            <div className="pf-grid">
+              {rest.map((b, i) => (
+                <a key={b.id} className="pf-post reveal" href={b.url ?? undefined} target="_blank" rel="noopener noreferrer" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
+                  <span className="pf-rank">#{i + 2}</span>
+                  <span className="pf-mid">
+                    {metric(b).n} <i>{metric(b).k}</i>
+                  </span>
+                  <p>{b.text}</p>
+                  <span className="pf-meta">
+                    {short(b.metrics.likes)} likes · {short(b.metrics.reposts)} reposts
+                  </span>
+                </a>
+              ))}
+            </div>
+          )}
+          <p className="pf-fine">Ranked by likes, reposts, replies and views, as X reports them.</p>
         </section>
       )}
 
       {p.lanes.length > 0 && (
-        <section className="pf-sec">
-          <h2 className="reveal">What I post about</h2>
-          <ol className="pf-lanes-list">
+        <section className="pf-sec pf-lanes rv">
+          <p className="pf-kick">
+            <Line>What I post about</Line>
+          </p>
+          <ol>
             {p.lanes.map((l, i) => (
-              <li key={l.name} className="reveal">
-                <span className="pf-lane-n">{String(i + 1).padStart(2, '0')}</span>
-                <b>{l.name}</b>
-                <span className="pf-lane-c">{plural(l.posts, 'post')}</span>
+              <li key={l.name} className={i % 2 ? 'serif' : ''}>
+                <Line d={100 + i * 120}>{l.name}</Line>
+                <span className="pf-count rise" style={{ ['--d' as string]: `${300 + i * 120}ms` }}>
+                  {plural(l.posts, 'post')}
+                </span>
               </li>
             ))}
           </ol>
         </section>
       )}
 
-      {p.numbers && (
-        <section className="pf-sec">
-          <h2 className="reveal">{p.year} in numbers</h2>
-          <div className="pf-numbers">
-            <div className="reveal">
-              <b>{short(p.numbers.posts)}</b>
-              <span>posts</span>
-            </div>
-            <div className="reveal">
-              <b>{short(p.numbers.likes)}</b>
-              <span>likes</span>
-            </div>
-            {p.numbers.postsWithViews > 0 && (
-              <div className="reveal">
-                <b>{short(p.numbers.views)}</b>
-                <span>views on {plural(p.numbers.postsWithViews, 'post')}</span>
-              </div>
-            )}
-            {p.numbers.bestMonth && (
-              <div className="reveal">
-                <b>{MONTHS[p.numbers.bestMonth - 1].slice(0, 3)}</b>
-                <span>busiest month</span>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
-
       {p.personas.length > 0 && (
-        <section className="pf-sec">
-          <h2 className="reveal">Heading into {p.year + 1}</h2>
-          <ul className="pf-personas">
-            {p.personas.map((x) => (
-              <li key={x.name} className="reveal">
+        <section className="pf-sec pf-next rv">
+          <p className="pf-kick">
+            <Line>Heading into {p.year + 1}</Line>
+          </p>
+          <h2 className="pf-h">
+            <Line d={100}>What I am</Line>
+            <Line d={200}>
+              <span className="serif">reading toward.</span>
+            </Line>
+          </h2>
+          <ul>
+            {p.personas.map((x, i) => (
+              <li key={x.name} className="reveal" style={{ transitionDelay: `${i * 100}ms` }}>
                 <span className="pf-emoji">{x.emoji}</span>
-                <b>{x.name}</b>
-                <span className="pf-lane-c">from {plural(x.saves, 'save')}</span>
+                <b className="serif">{x.name}</b>
+                <span className="pf-count">from {plural(x.saves, 'save')}</span>
               </li>
             ))}
           </ul>
@@ -248,28 +299,37 @@ export default function Portfolio() {
       )}
 
       {p.readingList.length > 0 && (
-        <section className="pf-sec">
-          <h2 className="reveal">Reading list</h2>
-          <ul className="pf-reading">
-            {p.readingList.map((r) => (
+        <section className="pf-sec pf-reading rv">
+          <p className="pf-kick">
+            <Line>Reading list</Line>
+          </p>
+          <ol>
+            {p.readingList.map((r, i) => (
               <li key={r.id} className="reveal">
+                <span className="pf-count">{String(i + 1).padStart(2, '0')}</span>
                 <a href={r.url ?? undefined} target="_blank" rel="noopener noreferrer">
                   {r.text.length > 140 ? `${r.text.slice(0, 140)}…` : r.text}
                 </a>
-                {r.authorHandle && <span>@{r.authorHandle}</span>}
+                {r.authorHandle && <span className="pf-count">@{r.authorHandle}</span>}
               </li>
             ))}
-          </ul>
+          </ol>
         </section>
       )}
 
-      <footer className="pf-foot">
+      <footer className="pf-foot rv">
+        <p className="pf-end">
+          <Line>{name}</Line>
+          <Line d={120}>
+            <span className="serif">in {p.year}.</span>
+          </Line>
+        </p>
         {!data.isOwner && (
-          <a href="/api/auth/x/start" className="btn mark">
-            Make yours
+          <a href="/api/auth/x/start" className="btn pf-make">
+            Make yours <span aria-hidden="true">→</span>
           </a>
         )}
-        <p>
+        <p className="pf-fine">
           Numbers read from X. Made with{' '}
           <Link to="/">
             <b>Someday</b>
