@@ -123,7 +123,7 @@ export function forgottenSaves(pile: Post[], now: Date, n = 3): Post[] {
 }
 
 /** Bump when the story gains fields the app needs, so older stored stories are read again. */
-export const STORY_VERSION = 3;
+export const STORY_VERSION = 4;
 
 /** True when a stored story was built before the current shape and should be read again. */
 export function isStale(story: Pick<Story, 'version' | 'timeline'> | null): boolean {

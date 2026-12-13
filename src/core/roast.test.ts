@@ -154,3 +154,16 @@ describe('notes and number formatting', () => {
     expect(n).toEqual({ count: '98 saves, mostly hackathons.', made: 'You went from saving to shipping.' });
   });
 });
+
+import { goodPersonaName } from './ai-parse';
+describe('no made up outcomes or content labels', () => {
+  it('drops lines that claim how things turned out', () => {
+    expect(cleanRoastLine('Hackathons all year. Ambitious, and still hunting for a prize.', {})).toBeNull();
+    expect(cleanRoastLine('Hackathons all year. You kept showing up.', {})).not.toBeNull();
+  });
+  it('keeps identities and drops content labels', () => {
+    expect(goodPersonaName('The Weekend Founder')).toBe(true);
+    expect(goodPersonaName('a Claude power user collecting shortcuts')).toBe(false);
+    expect(goodPersonaName('a hackathon hunter')).toBe(false);
+  });
+});

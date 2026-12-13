@@ -114,6 +114,7 @@ export function usesOnlyFacts(line: string, facts: Facts, words: Words = {}): bo
 }
 
 export const MAX_ROAST_LINE = 120;
+const OUTCOME = /\b(still (hunting|chasing|looking for|searching)|no luck|yet to (win|land|ship)|(never|not yet|haven.?t|have not|didn.?t|did not) (won|win|land|ship\w*)|for a (prize|win)|zero wins|no wins?)\b/i;
 
 /** Clean one model line, or null when it breaks a rule. */
 export function cleanRoastLine(raw: unknown, facts: Facts, words: Words = {}): string | null {
@@ -123,6 +124,8 @@ export function cleanRoastLine(raw: unknown, facts: Facts, words: Words = {}): s
   if (/[—–]|\s-\s|--/.test(s)) return null; // dashes as punctuation
   s = s.replace(/([A-Za-z])-([A-Za-z])/g, '$1 $2'); // "self-help" reads as "self help"
   if (/#\w/.test(s)) return null;
+  // The AI does not know how things turned out for them, so it may not say they lost or are still trying.
+  if (OUTCOME.test(s)) return null;
   if (!usesOnlyFacts(s, facts, words)) return null;
   return withCommas(s);
 }

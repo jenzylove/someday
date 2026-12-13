@@ -42,7 +42,7 @@ export function parsePersonas(raw: unknown): Persona[] {
   for (const item of arr(raw, 'personas')) {
     const o = (item ?? {}) as Record<string, unknown>;
     const name = short(o.name, 60);
-    if (!name) continue;
+    if (!name || !goodPersonaName(name)) continue;
     out.push({ name, emoji: short(o.emoji, 8) ?? '✦', postIds: ids(o.postIds ?? o.post_ids) });
   }
   return out;
@@ -110,4 +110,10 @@ export function parseTheme(raw: unknown): ThemeId {
   const o = raw as Record<string, unknown> | null;
   const t = String(o?.theme ?? raw ?? '').toLowerCase().trim();
   return (THEMES as readonly string[]).includes(t) ? (t as ThemeId) : 'signal';
+}
+
+/** A persona is who someone wants to be, not what they save: no tools, no hoarding words, short. */
+export function goodPersonaName(name: string): boolean {
+  if (name.split(/\s+/).length > 5) return false;
+  return !/\b(collect\w*|sav(e|es|ing|er)|tips?|shortcuts?|threads?|hunter|enjoyer|power user|enthusiast|claude|chatgpt|gpt|openai|notion|grok|gemini)\b/i.test(name);
 }

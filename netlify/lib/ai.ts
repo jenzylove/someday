@@ -63,9 +63,11 @@ const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n)}…` : s
 export function findPersonas(saves: Post[]): Promise<Persona[] | null> {
   const input = saves.map((p) => ({ id: p.id, author: p.authorHandle, text: clip(p.text, 400) }));
   return callJson(
-    'These are posts one person bookmarked on X this year. Find up to 5 people they were trying to become. ' +
-      'Each persona: name as "a" or "an" plus who (for example "an AI founder", "a home cook"), one emoji, and postIds: ' +
-      'the ids of at least 3 saves that show it. Use each post id at most once. Be specific and a little playful, never cruel. ' +
+    'These are posts one person bookmarked on X this year. Find up to 5 people they were trying to become: ' +
+      'the identity they were reaching for, the way a friend would sum them up with a grin. ' +
+      'Name: "The" plus 1 to 3 words, a title someone would happily put in their bio or screenshot, for example "The Weekend Founder", "The Indie Filmmaker", "The Builder Who Ships", "The Sourdough Optimist", "The 5am Philosopher". ' +
+      'It is WHO they want to be, never WHAT the saves are about: no "collecting", "saving", "tips", "shortcuts", "threads", no product or brand names (not "Claude", "ChatGPT", "Notion"), no "hunter", "enjoyer", "power user", "enthusiast". ' +
+      'Flattering with a wink, never a put down. One emoji each, and postIds: the ids of at least 3 saves that show it. Use each post id at most once. ' +
       'Return {"personas":[{"name":"","emoji":"","postIds":[""]}]}',
     input,
     3000,
@@ -116,7 +118,7 @@ Rules for every line:
 1. Under 110 characters. Lands like a punchline. No setup, no explaining the joke.
 2. Numbers only from "facts", written exactly as given (no rounding, no "k", no percentages, no math). Most lines need no number at all; name things instead.
 3. Topics, project names and accounts may come from "material" and "words". Never invent events, wins or names that are not in the material.
-4. Never mentions looks, identity, money, health. Teasing, never cruel. Never claims what they read, opened or when they saved something.
+4. Never mentions looks, identity, money, health. Teasing, never cruel. Never claims what they read, opened or when they saved something. Never claim how anything turned out for them (won, lost, still waiting, no luck, still hunting, failed, not yet) unless their own posts in material say it; you do not know their results.
 5. Plain words. No hyphens or dashes as punctuation, no hashtags, no emoji.
 
 How to read the facts: own_posts is posts they wrote this year, own_posts_last_year the same for last year. A fact ending in _is_a_minimum set to 1 means the real number is higher, so say "at least" or avoid it. saves_per_own_post 9 means 9 saves for every post they wrote. oldest_forgotten_save_months is how old the oldest post still in their pile is.
