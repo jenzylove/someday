@@ -139,6 +139,9 @@ export function Landing() {
             {cta()}
             <span className="kick">Free · one tap · delete anytime</span>
           </div>
+          <p className="kick nf-line rise" style={{ ['--d' as string]: '950ms' }}>
+            Written by <b>Netlify AI Gateway</b> · kept in <b>Netlify Database</b>
+          </p>
         </div>
         <HeroStory />
       </section>
