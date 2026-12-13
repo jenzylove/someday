@@ -1,130 +1,212 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { slides as slideList, type Story } from '../core/story';
 import { full } from '../lib/format';
-import { drawCard, shareOrDownload, xIntent } from './shareCard';
-import { SlideView } from './Slides';
+import { drawCard, shareOrDownload } from './shareCard';
+import { accentOf, ENTER_MS, shareText, SlideView } from './Slides';
 import './story.css';
 
-const AUTO_MS = 7000;
-const TONES = ['t1', 't2', 't3', 't4'];
+interface Pos {
+  i: number;
+  prev: number | null;
+  dir: 1 | -1;
+  ox: string; // where the next slide blooms from
+  oy: string;
+}
 
-export function StoryPlayer({ story, onClose }: { story: Story; onClose: () => void }) {
+const BEAT_MS = 700;
+
+/**
+ * The story, tapped through like an Instagram story. Nothing moves on its own:
+ * a segment fills while a slide makes its entrance, then the slide waits for you.
+ */
+export function StoryPlayer({ story, onClose, start = 0 }: { story: Story; onClose: () => void; start?: number }) {
   const list = useMemo(() => slideList(story), [story]);
-  const [i, setI] = useState(0);
+  const [pos, setPos] = useState<Pos>({ i: Math.min(Math.max(0, start), list.length - 1), prev: null, dir: 1, ox: '50%', oy: '50%' });
+  const [beat, setBeat] = useState(0);
   const [held, setHeld] = useState(false);
   const [note, setNote] = useState<string | null>(null);
-  const downAt = useRef(0);
-  const last = i === list.length - 1;
+  const [touched, setTouched] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const press = useRef<{ x: number; y: number; t: number; hold: number } | null>(null);
 
-  const go = useCallback((d: number) => setI((n) => Math.min(list.length - 1, Math.max(0, n + d))), [list.length]);
+  const { i } = pos;
+  const slide = list[i];
+  const beats = slide.kind === 'roast' ? Math.max(1, story.roast.length) : 1;
 
+  const move = useCallback(
+    (d: 1 | -1, ox = d > 0 ? '100%' : '0%', oy = '50%') => {
+      setTouched(true);
+      if (d > 0 && beat < beats - 1) return setBeat((b) => b + 1);
+      if (d < 0 && beat > 0) return setBeat((b) => b - 1);
+      const n = i + d;
+      if (n < 0 || n >= list.length) return;
+      setPos({ i: n, prev: i, dir: d, ox, oy });
+      setBeat(d < 0 && list[n].kind === 'roast' ? Math.max(0, story.roast.length - 1) : 0);
+      setNote(null);
+    },
+    [beat, beats, i, list, story.roast.length],
+  );
+
+  // let the old slide go once the new one has covered it
   useEffect(() => {
-    if (held || last) return;
-    const t = window.setTimeout(() => go(1), AUTO_MS);
+    if (pos.prev === null) return;
+    const t = window.setTimeout(() => setPos((p) => ({ ...p, prev: null })), 750);
     return () => window.clearTimeout(t);
-  }, [i, held, last, go]);
+  }, [pos]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight' || e.key === ' ') {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
         e.preventDefault();
-        go(1);
-      } else if (e.key === 'ArrowLeft') go(-1);
-      else if (e.key === 'Escape') onClose();
+        move(1);
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        move(-1);
+      } else if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
+    const was = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
       window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
+      document.body.style.overflow = was;
     };
-  }, [go, onClose]);
+  }, [move, onClose]);
 
-  const onTap = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (Date.now() - downAt.current > 350) return; // that was a hold, not a tap
+  const onDown = (e: React.PointerEvent) => {
     if ((e.target as HTMLElement).closest('a,button')) return;
-    const x = e.clientX / window.innerWidth;
-    go(x < 0.3 ? -1 : 1);
+    const hold = window.setTimeout(() => setHeld(true), 180);
+    press.current = { x: e.clientX, y: e.clientY, t: Date.now(), hold };
   };
 
-  const shareText = `My bookmarks know who I wanted to become in ${story.year}.`;
-  const site = window.location.origin;
+  const onUp = (e: React.PointerEvent) => {
+    const p = press.current;
+    press.current = null;
+    setHeld(false);
+    if (!p) return;
+    window.clearTimeout(p.hold);
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) return move(dx < 0 ? 1 : -1);
+    if (Date.now() - p.t > 300) return; // that was a hold
+    const r = stage.current?.getBoundingClientRect();
+    if (!r) return;
+    const rel = (e.clientX - r.left) / r.width;
+    const ox = `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`;
+    const oy = `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`;
+    move(rel < 0.3 ? -1 : 1, ox, oy);
+  };
+
+  const onCancel = () => {
+    if (press.current) window.clearTimeout(press.current.hold);
+    press.current = null;
+    setHeld(false);
+  };
 
   const saveCard = async () => {
-    const lines = story.roast.length
-      ? story.roast.slice(0, 2)
-      : story.personas.slice(0, 3).map((p) => `${p.emoji} ${p.name}`);
     const blob = await drawCard({
-      kicker: `My ${story.year}, read from my bookmarks`,
-      big: `${full(story.saves.thisYear)} saves`,
-      lines,
-      footer: `Make yours at ${window.location.host}`,
+      kicker: `@${story.user.handle} · my ${story.year}, read from my saves`,
+      big: full(story.saves.read),
+      unit: 'saves',
+      lines: story.personas.length ? story.personas.slice(0, 3).map((p) => `${p.emoji} ${p.name}`) : story.roast.slice(0, 2),
+      footer: window.location.host,
     });
-    if (!blob) return setNote("Your phone couldn't draw the card. Try the Share on X button instead.");
-    const how = await shareOrDownload(blob, `someday-${story.user.handle}.png`, shareText);
+    if (!blob) return setNote("Your phone couldn't draw the card. Try Share on X instead.");
+    const how = await shareOrDownload(blob, `someday-${story.user.handle}.png`, shareText(story));
     setNote(how === 'downloaded' ? 'Card saved. Add it to your post.' : null);
   };
 
-  const share = (
-    <>
-      <p className="sl-kicker">That was your {story.year}</p>
-      <p className="sl-big sm">
-        Now <span className="serif">clear</span> the pile.
-      </p>
-      <div className="sl-actions">
-        <Link to="/clear" className="btn mark">
-          Clear your pile
-        </Link>
-        <button className="btn ghost-dark" onClick={saveCard}>
-          Save the card
-        </button>
-        <a className="btn ghost-dark" href={xIntent(shareText, site)} target="_blank" rel="noopener noreferrer">
-          Share on X
-        </a>
-        <button className="btn ghost-dark" onClick={onClose}>
-          Done
-        </button>
-      </div>
-      {note && <p className="sl-note">{note}</p>}
-    </>
-  );
+  const replay = () => {
+    setPos({ i: 0, prev: i, dir: 1, ox: '50%', oy: '50%' });
+    setBeat(0);
+    setNote(null);
+  };
 
-  const slide = list[i];
+  const layers = pos.prev !== null ? [pos.prev, i] : [i];
+  const accent = accentOf(slide);
+  const tone = (n: number) => (n % 2 ? 'light' : 'dark');
+
   return (
-    <div
-      className={`story ${TONES[i % TONES.length]}`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Your ${story.year} story, ${i + 1} of ${list.length}`}
-      onPointerDown={() => {
-        downAt.current = Date.now();
-        setHeld(true);
-      }}
-      onPointerUp={(e) => {
-        setHeld(false);
-        onTap(e);
-      }}
-      onPointerCancel={() => setHeld(false)}
-    >
-      <div className="st-bars">
-        {list.map((_, n) => (
-          <span key={n} className={n < i ? 'done' : n === i ? `now${held ? ' paused' : ''}${last ? ' still' : ''}` : ''} style={{ ['--ms' as string]: `${AUTO_MS}ms` }} />
-        ))}
+    <div className={`story${held ? ' held' : ''}`} role="dialog" aria-modal="true" aria-label={`Your ${story.year} story`} style={{ ['--a' as string]: accent } as CSSProperties}>
+      <div className="st-glow" aria-hidden="true" />
+      <div className="st-bgword" aria-hidden="true">
+        {story.year}
       </div>
-      <button className="st-close" onClick={onClose} aria-label="Close the story">
-        ✕
+      <div className="st-side st-brand" aria-hidden="true">
+        <span className="st-logo">
+          Some<span className="ser">day</span>
+        </span>
+        <span className="mono">
+          @{story.user.handle} · {story.year}
+        </span>
+      </div>
+      <button className="st-arrow prev" onClick={() => move(-1)} disabled={i === 0 && beat === 0} aria-label="Previous">
+        ←
       </button>
-      <div className="st-stage" key={i} aria-live="polite">
-        <SlideView slide={slide} story={story} share={share} />
+
+      <div className="st-stage" ref={stage} onPointerDown={onDown} onPointerUp={onUp} onPointerCancel={onCancel} onPointerLeave={onCancel}>
+        {layers.map((n) => {
+          const cur = n === i;
+          const cls = cur ? (pos.prev === null ? 'cur first' : `cur ${pos.dir > 0 ? 'fwd' : 'back'}`) : 'old';
+          return (
+            <div
+              key={n}
+              className={`st-layer ${cls}`}
+              style={{ ['--ox' as string]: pos.ox, ['--oy' as string]: pos.oy, ['--a' as string]: accentOf(list[n]) } as CSSProperties}
+              aria-hidden={!cur}
+            >
+              <div className={`sl ${tone(n)}`}>
+                <SlideView story={story} slide={list[n]} beat={cur ? beat : 0} onSaveCard={saveCard} onReplay={replay} note={cur ? note : null} />
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="st-grain" aria-hidden="true" />
+
+        <div className={`st-bars ${tone(i)}`} aria-hidden="true">
+          {list.map((s, n) => {
+            const isRoast = s.kind === 'roast';
+            const k = n < i ? 1 : n > i ? 0 : isRoast ? (beat + 1) / beats : null;
+            return (
+              <span key={n}>
+                {k === null ? (
+                  <i key={`f${i}`} className="fill run" style={{ ['--ms' as string]: `${ENTER_MS[s.kind]}ms` } as CSSProperties} />
+                ) : (
+                  <i className="fill" style={{ transform: `scaleX(${k})`, transitionDuration: isRoast && n === i ? `${BEAT_MS}ms` : '0ms' }} />
+                )}
+              </span>
+            );
+          })}
+        </div>
+
+        <button className={`st-close ${tone(i)}`} onClick={onClose} aria-label="Close the story">
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M4 4l12 12M16 4L4 16" />
+          </svg>
+        </button>
+
+        {i === 0 && !touched && (
+          <p className="st-hint" style={{ ['--d' as string]: `${ENTER_MS.count}ms` } as CSSProperties}>
+            <span className="tap-dot" />
+            <span className="on-touch">Tap to continue</span>
+            <span className="on-mouse">Click or press → to continue</span>
+          </p>
+        )}
+
+        <p className="sr-only" aria-live="polite">
+          Slide {i + 1} of {list.length}
+        </p>
       </div>
-      <div className="st-nav">
-        <button onClick={() => go(-1)} disabled={i === 0} aria-label="Previous">
-          ←
-        </button>
-        <button onClick={() => go(1)} disabled={last} aria-label="Next">
-          →
-        </button>
+
+      <button className="st-arrow next" onClick={() => move(1)} disabled={i === list.length - 1 && beat >= beats - 1} aria-label="Next">
+        →
+      </button>
+      <div className="st-side st-keys mono" aria-hidden="true">
+        <span>
+          {String(i + 1).padStart(2, '0')} / {String(list.length).padStart(2, '0')}
+        </span>
+        <span>← → to move · hold to pause · esc to close</span>
       </div>
     </div>
   );
