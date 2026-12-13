@@ -10,7 +10,7 @@ Built for Netlify Unwrapped 2026, Track 2 (year in review).
 
 1. Open the site and tap **Sign in with X**.
 2. Watch it read your bookmarks and posts (about a minute).
-3. Tap through your story: the count, the month, the accounts, the three people you tried to become, the true facts, your reading debt, then what you made.
+3. Tap through your story: who you were trying to become (with the saves that prove it), your pile, the accounts you kept saving, the save you forgot, your reading debt, then what you made: your year month by month, your biggest post, this year against last year, what you post about, the roast, and a live preview of the page we built you. After every number, one line that names something real from your year.
 4. **Clear your pile**: Got it, Keep for 2027, or Let go (removes the bookmark on X).
 5. **Your portfolio** at `/u/your-handle`: edit the words, pick a look, publish, and put it on your own Netlify site if you like.
 6. **The board** at `/board`: the accounts and personas saved most by everyone so far.
