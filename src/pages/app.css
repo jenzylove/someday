@@ -314,3 +314,10 @@
     top: -90px;
   }
 }
+.rd-got {
+  grid-column: 2;
+  color: #c8ff2e;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}

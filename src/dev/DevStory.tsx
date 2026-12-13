@@ -23,6 +23,7 @@ export function DevReading() {
         total: Number(q.get('total') ?? 0),
         error: null,
         updated_at: new Date().toISOString(),
+        bookmarks: q.get('read') ? { done: Number(q.get('read')), total: Number(q.get('read')) } : undefined,
       }}
     />
   );

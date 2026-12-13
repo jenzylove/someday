@@ -13,4 +13,6 @@ export interface Progress {
   total: number;
   error: string | null;
   updated_at: string;
+  /** Real bookmark count: read so far during that step, the total read after it. */
+  bookmarks?: { done: number; total: number };
 }

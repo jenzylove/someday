@@ -31,7 +31,7 @@ const STEPS: Step[] = [
   {
     id: 'posts',
     title: 'Reading what you made',
-    live: () => 'Counting your own posts and their views',
+    live: (p) => (p && p.total > 0 ? `${full(p.done)} of ${plural(p.total, 'month')} of your posts read` : 'Counting your own posts and their views'),
     quips: ['Now the stuff you actually shipped.', 'Looking for your banger.', 'Lining this year up against last year.'],
   },
   {
@@ -79,8 +79,11 @@ export function Reading({ progress, handle }: { progress: Progress | null; handl
   const step = STEPS[at];
   const quip = step.quips[Math.floor((now - since) / 3600) % step.quips.length];
   const secs = Math.floor((now - since) / 1000);
-  const count = useTween(at === 0 ? (progress?.done ?? 0) : (progress?.total ?? 0));
-  const pct = Math.round(((at + 0.5) / STEPS.length) * 100);
+  const shown = at === 0 || step.id === 'posts' ? (progress?.done ?? 0) : (progress?.total ?? 0);
+  const count = useTween(shown);
+  const frac = step.id === 'posts' && progress && progress.total > 0 ? progress.done / progress.total : 0.5;
+  const pct = Math.round(((at + frac) / STEPS.length) * 100);
+  const bookmarksRead = progress?.bookmarks && at > 0 ? progress.bookmarks.total : null;
 
   return (
     <main className="rd" aria-live="polite">
@@ -98,7 +101,7 @@ export function Reading({ progress, handle }: { progress: Progress | null; handl
       </h1>
 
       <div className="rd-live">
-        {(at === 0 ? (progress?.done ?? 0) : (progress?.total ?? 0)) > 0 ? (
+        {shown > 0 ? (
           <b key={at}>{full(count)}</b>
         ) : (
           <b className="rd-dots" aria-hidden="true">
@@ -120,6 +123,7 @@ export function Reading({ progress, handle }: { progress: Progress | null; handl
             <li key={s.id} className={state} style={{ ['--i' as string]: n }}>
               <span className="mono rd-n">{state === 'done' ? '✓' : String(n + 1).padStart(2, '0')}</span>
               <span className="rd-t">{s.title}</span>
+              {n === 0 && state === 'done' && bookmarksRead !== null && <span className="mono rd-got">{plural(bookmarksRead, 'bookmark')}</span>}
               {state === 'now' && (
                 <span key={quip} className="rd-q serif">
                   {quip}
