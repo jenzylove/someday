@@ -4,21 +4,14 @@ import type { Story } from '../core/story';
 import { Avatar } from '../components/Avatar';
 import { Header } from '../components/Header';
 import { get, plain, post } from '../lib/api';
-import { full, plural } from '../lib/format';
+import { full } from '../lib/format';
 import { useToast } from '../lib/hooks';
 import type { Me, Progress } from '../lib/types';
 import { StoryPlayer } from '../story/StoryPlayer';
+import { Reading } from './Reading';
 import './app.css';
 
 type View = 'loading' | 'out' | 'reading' | 'failed' | 'home';
-
-const STEPS: { id: string; label: (p: Progress) => string }[] = [
-  { id: 'bookmarks', label: (p) => (p.total ? `Read ${full(p.done)} of ${full(p.total)} bookmarks` : 'Reading your bookmarks') },
-  { id: 'links', label: (p) => (p.step === 'links' && p.total ? `Checking ${plural(p.total, 'link')}` : 'Checking the links inside them') },
-  { id: 'personas', label: () => 'Finding who you tried to become' },
-  { id: 'posts', label: () => 'Reading your own posts' },
-  { id: 'roast', label: () => 'Writing the true facts' },
-];
 
 function startRead(mode: 'full' | 'refresh') {
   return fetch(`/.netlify/functions/read-background${mode === 'refresh' ? '?mode=refresh' : ''}`, {
@@ -148,30 +141,7 @@ export default function AppPage() {
         }
       />
 
-      {view === 'reading' && (
-        <main className="reading">
-          <p className="mono r-eyebrow">Reading</p>
-          <h1>
-            Opening the <span className="serif">pile</span>
-          </h1>
-          <ol className="r-steps">
-            {STEPS.map((s, n) => {
-              const at = STEPS.findIndex((x) => x.id === progress?.step);
-              const state = progress ? (n < at ? 'done' : n === at ? 'now' : 'next') : n === 0 ? 'now' : 'next';
-              return (
-                <li key={s.id} className={state}>
-                  <i aria-hidden="true" />
-                  <span>{progress ? s.label(progress) : s.label({ step: 'bookmarks', done: 0, total: 0, error: null, updated_at: '' })}</span>
-                  {state === 'now' && s.id === 'bookmarks' && progress && progress.total > 0 && (
-                    <b className="r-meter" style={{ ['--k' as string]: progress.done / progress.total }} />
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-          <p className="r-note">Most piles take about a minute. You can leave this page; we keep going.</p>
-        </main>
-      )}
+      {view === 'reading' && <Reading progress={progress} handle={user?.handle} />}
 
       {view === 'failed' && (
         <main className="page-note">
