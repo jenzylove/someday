@@ -6,23 +6,24 @@ import { Header } from '../components/Header';
 import { get, plain } from '../lib/api';
 import { full, plural } from '../lib/format';
 import { useReveal } from '../lib/hooks';
+import { Line } from '../story/bits';
 import type { Me } from '../lib/types';
 import './board.css';
 
-interface BoardData {
+export interface BoardData {
   people: number;
   authors: { handle: string; name: string | null; avatar: string | null; people: number }[];
   personas: BoardRow[];
 }
 
-export default function Board() {
-  const [data, setData] = useState<BoardData | null>(null);
+export default function Board({ preview }: { preview?: BoardData } = {}) {
+  const [data, setData] = useState<BoardData | null>(preview ?? null);
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const ref = useReveal<HTMLDivElement>();
 
   useEffect(() => {
-    get<BoardData>('/api/board').then(setData, (e) => setError(plain(e)));
+    if (!preview) get<BoardData>('/api/board').then(setData, (e) => setError(plain(e)));
     get<Me>('/api/me').then(setMe, () => null);
   }, []);
 
@@ -30,18 +31,22 @@ export default function Board() {
   const topP = Math.max(1, data?.personas[0]?.people ?? 1);
 
   return (
-    <div ref={ref} className="board">
+    <div ref={ref} className="board grain">
       <Header signedIn={!!me?.user} />
       <main>
-        <section className="bd-hero">
-          <p className="mono">The board</p>
+        <section className="bd-hero rv">
+          <p className="kick">The board · live</p>
           <h1>
-            The Internet's <span className="serif">Bookmarks</span> 2026
+            <Line d={100}>The internet's</Line>
+            <Line d={220}>
+              <span className="serif">bookmarks,</span>
+            </Line>
+            <Line d={340}>2026.</Line>
           </h1>
           <p className="bd-people">
             {data ? (
               <>
-                From <b>{plural(data.people, 'person', 'people')}</b> so far. Counts are people, not saves, so one big saver
+                From <b className="bd-big">{plural(data.people, 'person', 'people')}</b> so far. Counts are people, not saves, so one big saver
                 can't tip it.
               </>
             ) : error ? (

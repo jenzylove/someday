@@ -10,13 +10,13 @@ import { useToast } from '../lib/hooks';
 import { drawCard, shareOrDownload, xIntent } from '../story/shareCard';
 import './clear.css';
 
-type Card = Post & { summary: string | null };
+export type Card = Post & { summary: string | null };
 type Action = 'got_it' | 'kept' | 'let_go';
-type Counts = Record<SaveState, number>;
+export type Counts = Record<SaveState, number>;
 
 const LABEL: Record<Action, string> = { got_it: 'Got it', kept: 'Kept for 2027', let_go: 'Let go' };
 
-export default function Clear() {
+export default function Clear({ demo }: { demo?: { cards: Card[]; counts: Counts } } = {}) {
   const [cards, setCards] = useState<Card[] | null>(null);
   const [counts, setCounts] = useState<Counts | null>(null);
   const [out, setOut] = useState(false);
@@ -28,6 +28,11 @@ export default function Clear() {
   const [toast, showToast] = useToast();
 
   const load = useCallback(async () => {
+    if (demo) {
+      setCounts((c) => c ?? demo.counts);
+      setCards((c) => c ?? demo.cards);
+      return;
+    }
     try {
       const r = await get<{ cards: Card[]; counts: Counts }>('/api/pile');
       setCounts(r.counts);
@@ -60,7 +65,9 @@ export default function Clear() {
       setLeaving(null);
       setDrag({ x: 0, y: 0, on: false });
       try {
-        const r = await post<{ counts: Counts }>(`/api/pile/${top.id}`, { action });
+        const r = demo
+          ? { counts: { ...counts!, pile: counts!.pile - 1, [action]: counts![action] + 1 } }
+          : await post<{ counts: Counts }>(`/api/pile/${top.id}`, { action });
         setCounts(r.counts);
         setLast(action === 'let_go' ? null : { card: top, action });
         if ((cards?.length ?? 0) <= 3) load();
@@ -71,7 +78,7 @@ export default function Clear() {
         setBusy(false);
       }
     },
-    [top, busy, cards, load, showToast],
+    [top, busy, cards, load, showToast, demo, counts],
   );
 
   const undo = useCallback(async () => {
@@ -152,8 +159,12 @@ export default function Clear() {
       />
       <main className="cl-main">
         <div className="cl-count" aria-live="polite">
-          <b>{counts ? full(counts.pile) : '...'}</b>
-          <span>left</span>
+          <p className="kick">Clear your pile</p>
+          <div className="cl-num">
+            <b key={counts?.pile}>{counts ? full(counts.pile) : '…'}</b>
+            <span className="serif">left</span>
+            <span className="kick cl-done">{full(done)} cleared</span>
+          </div>
           <div className="cl-meter" style={{ ['--k' as string]: total ? done / total : 0 }} />
         </div>
 
