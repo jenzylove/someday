@@ -31,7 +31,7 @@ const BONE = '#f2eee6';
 export async function drawCard(card: CardText): Promise<Blob | null> {
   try {
     await Promise.all([
-      document.fonts.load('800 120px "Bricolage Grotesque"'),
+      document.fonts.load('800 120px "Archivo"'),
       document.fonts.load('italic 48px "Instrument Serif"'),
       document.fonts.load('500 20px "JetBrains Mono"'),
     ]);
@@ -69,10 +69,10 @@ export async function drawCard(card: CardText): Promise<Blob | null> {
   // the big number, sized to fit the left side
   ctx.fillStyle = BONE;
   let size = 230;
-  ctx.font = `800 ${size}px "Bricolage Grotesque", sans-serif`;
+  ctx.font = `800 ${size}px "Archivo", sans-serif`;
   while (ctx.measureText(card.big).width > 640 && size > 90) {
     size -= 10;
-    ctx.font = `800 ${size}px "Bricolage Grotesque", sans-serif`;
+    ctx.font = `800 ${size}px "Archivo", sans-serif`;
   }
   const bigW = ctx.measureText(card.big).width;
   ctx.fillText(card.big, 56, 80 + size * 0.86);
@@ -84,7 +84,7 @@ export async function drawCard(card: CardText): Promise<Blob | null> {
 
   // lines
   ctx.fillStyle = BONE;
-  ctx.font = '700 40px "Bricolage Grotesque", sans-serif';
+  ctx.font = '700 40px "Archivo", sans-serif';
   let y = 80 + size * 0.86 + 74;
   for (const l of card.lines.slice(0, 3)) {
     for (const part of wrap(ctx, l, 700).slice(0, 2)) {

@@ -1,5 +1,7 @@
 import { coverage, type OwnRead } from '../../src/core/apify';
-import { fallbackRoast, mergeRoast, monthsBetween, roastFacts } from '../../src/core/roast';
+import { fallbackRoast, mergeRoast, MONTHS, monthsBetween, roastFacts, type RoastMaterial } from '../../src/core/roast';
+import { savePage } from './page-build';
+import type { PageData } from './page-data';
 import { tallyLinks } from '../../src/core/links';
 import { inYear, validatePersonas } from '../../src/core/stats';
 import { biggest, buildStory, MIN_PILE_FOR_PERSONAS, YEAR, type Story } from '../../src/core/story';
@@ -226,10 +228,29 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
         ? { posts: story.lastYear.posts, views: story.lastYear.views, likes: story.lastYear.likes, cappedMonths: story.lastYear.cappedMonths.length + (story.lastYear.missingMonths?.length ?? 0) }
         : null,
     });
-    story.roast = mergeRoast(await writeRoast(rf), fallbackRoast(rf));
+    const byId = new Map(saves.map((p) => [p.id, p]));
+    const material: RoastMaterial = {
+      personas: personas.map((p) => ({
+        name: p.name,
+        saved: p.postIds.slice(0, 4).map((id) => byId.get(id)?.text.slice(0, 220) ?? '').filter(Boolean),
+      })),
+      topAuthor: story.saves.topAuthors[0] ? `@${story.saves.topAuthors[0].handle}` : null,
+      forgotten: oldest ? { author: oldest.authorHandle ? `@${oldest.authorHandle}` : null, text: oldest.text.slice(0, 220) } : null,
+      bestPost: story.made?.best ? { text: story.made.best.text.slice(0, 300) } : null,
+      topPosts: (story.made?.bangers ?? []).slice(0, 6).map((p) => p.text.slice(0, 220)),
+      lanes: lanes.map((l) => l.name),
+      busiestPostMonth: story.made?.busiestMonth ? MONTHS[story.made.busiestMonth.month - 1] : null,
+    };
+    const written = await writeRoast(rf, material);
+    story.roast = mergeRoast(written?.lines ?? null, fallbackRoast(rf));
+    story.notes = written?.notes ?? {};
+    story.readAt = now.toISOString();
 
     await store.saveStory(userId, story);
     await store.markRead(userId);
+    // A portfolio page built from the old story is rebuilt now, so its numbers and bio match the new story.
+    const page = await store.getPageByUser<PageData>(userId);
+    if (page) await savePage(userId).catch((err) => console.error('page rebuild', err));
     await store.setProgress(userId, 'done', saves.length, saves.length);
   } catch (err) {
     console.error('read', err);

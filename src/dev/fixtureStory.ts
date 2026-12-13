@@ -60,6 +60,17 @@ export const fixtureStory: Story = {
     ],
   },
   smallPile: false,
+  notes: {
+    become: 'Your saves were a business plan, a bread recipe and a 5am alarm. Two out of three is fine.',
+    count: 'Most of them are threads on shipping faster. The pile is shipping slower.',
+    accounts: 'You saved @paulg 14 times. He would like you to write an essay now.',
+    forgotten: 'A sourdough starter guide, still waiting. The starter did not make it either.',
+    made: 'You went from saving launch threads to writing your own. Character development.',
+    year: 'October was launch month and it shows. 50 posts, mostly about one tiny tool.',
+    banger: 'The tool that reads bookmarks read the room. Your biggest post by a mile.',
+    versus: 'Last year you watched. This year you posted. The sequel was better.',
+    lanes: 'Shipping, bread and essays by other people. A full personality.',
+  },
   personas: [
     {
       name: 'The Weekend Founder',

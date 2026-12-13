@@ -124,10 +124,43 @@ export function cleanRoastLine(raw: unknown, facts: Facts, words: Words = {}): s
   s = s.replace(/([A-Za-z])-([A-Za-z])/g, '$1 $2'); // "self-help" reads as "self help"
   if (/#\w/.test(s)) return null;
   if (!usesOnlyFacts(s, facts, words)) return null;
-  return s;
+  return withCommas(s);
 }
 
 const n = (v: number) => v.toLocaleString('en-US');
+
+/** 596941 reads as 596,941. Years are left alone. */
+export function withCommas(line: string): string {
+  return line.replace(/\b\d{4,}\b/g, (m, off: number, all: string) => {
+    if (ALWAYS_OK.has(Number(m)) || all[off - 1] === '@' || all[off - 1] === '.' || all[off + m.length] === '.' && /\d/.test(all[off + m.length + 1] ?? '')) return m;
+    return n(Number(m));
+  });
+}
+
+/** Real things from the year the AI may talk about: what they saved and what they posted, in their own words. */
+export interface RoastMaterial {
+  personas: { name: string; saved: string[] }[];
+  topAuthor: string | null;
+  forgotten: { author: string | null; text: string } | null;
+  bestPost: { text: string } | null;
+  topPosts: string[];
+  lanes: string[];
+  busiestPostMonth: string | null;
+}
+
+export const NOTE_KEYS = ['become', 'count', 'accounts', 'forgotten', 'made', 'year', 'banger', 'versus', 'lanes'] as const;
+export type Notes = Partial<Record<(typeof NOTE_KEYS)[number], string>>;
+
+/** Keep the notes that pass the same checks as roast lines. */
+export function cleanNotes(raw: unknown, facts: Facts, words: Words = {}): Notes {
+  const o = (raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}) as Record<string, unknown>;
+  const out: Notes = {};
+  for (const k of NOTE_KEYS) {
+    const line = cleanRoastLine(o[k], facts, words);
+    if (line) out[k] = line;
+  }
+  return out;
+}
 
 /** Punchy lines written by code, used when the AI fails or too few AI lines survive. Each one is a contrast. */
 export function fallbackRoast({ facts: f, words: w }: RoastFacts): string[] {

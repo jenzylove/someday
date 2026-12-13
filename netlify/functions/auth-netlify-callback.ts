@@ -1,3 +1,4 @@
+import { refreshIfStale } from '../lib/page-build';
 import type { Config } from '@netlify/functions';
 import { env } from '../lib/env';
 import { redirect, safely } from '../lib/http';
@@ -15,7 +16,7 @@ export default async (req: Request) =>
     const clear = clearCookie('sd_nf_flow');
     const userId = userIdFrom(req);
     const flow = readFlow(req, 'sd_nf_flow');
-    const page = userId ? await getPageByUser<PageData>(userId) : null;
+    const page = userId ? await refreshIfStale(userId, await getPageByUser<PageData>(userId)) : null;
     if (!page) return redirect('/app', { 'set-cookie': clear });
     const back = `/u/${page.handle}`;
     const code = url.searchParams.get('code');

@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import type { PostPreview, Slide, Story } from '../core/story';
+import type { NoteKey, PostPreview, Slide, Story } from '../core/story';
 import { full, hours, MONTHS, plural, short } from '../lib/format';
 import { at, Face, Fit, Line, Marquee, MiniPost, Odo, Shape, Words } from './bits';
 import { agoLabel, bestTimes, change, DAYS, hourLabel } from './time';
@@ -15,6 +15,8 @@ export interface SlideCtx {
 
 /** How long each entrance takes. The progress segment fills over the same time. */
 export const ENTER_MS: Record<Slide['kind'], number> = {
+  become: 1900,
+  site: 1600,
   count: 1500,
   month: 1500,
   accounts: 1400,
@@ -31,19 +33,20 @@ export const ENTER_MS: Record<Slide['kind'], number> = {
 };
 
 const LIME = '#c8ff2e';
-const ORANGE = '#ff5b1f';
 const BLUE = '#4d6bff';
 const PINK = '#ff4f9a';
 const MINT = '#38f2b0';
 const VIOLET = '#a77bff';
 
 export function accentOf(slide: Slide): string {
-  // orange is kept for one slide only; everything else rotates lime, pink, blue, violet, mint
   switch (slide.kind) {
+    case 'become':
     case 'count':
     case 'roast':
     case 'share':
       return LIME;
+    case 'site':
+      return BLUE;
     case 'month':
     case 'debt':
     case 'lanes':
@@ -59,12 +62,16 @@ export function accentOf(slide: Slide): string {
     case 'banger':
       return VIOLET;
     case 'versus':
-      return ORANGE;
+      return PINK;
   }
 }
 
 export function SlideView(ctx: SlideCtx) {
   switch (ctx.slide.kind) {
+    case 'become':
+      return <Become story={ctx.story} />;
+    case 'site':
+      return <Site story={ctx.story} />;
     case 'count':
       return <ColdOpen story={ctx.story} />;
     case 'month':
@@ -101,45 +108,84 @@ function ColdOpen({ story }: { story: Story }) {
   return (
     <div className="sl-body sl-cold">
       <Shape kind="ring" d={100} style={{ right: '-24cqw', top: '6cqh', width: '74cqw' }} />
-      <div className="who">
-        <Face src={story.user.avatar} name={story.user.name ?? story.user.handle} className="pop" style={at(150)} />
-        <p className="k">
-          <Line d={300}>@{story.user.handle}</Line>
-        </p>
-      </div>
-      <h1 className="h xxl">
-        <Line d={350}>Your</Line>
-        <Line d={470}>
-          <Fit className="ser acc">{story.year}</Fit>
-        </Line>
-      </h1>
-      <Marquee text={`${story.year} wrapped from your saves`} d={650} className="flow" style={{ ['--r' as string]: '-5deg' }} />
+      <p className="k">
+        <Line d={150}>The pile</Line>
+      </p>
       <p className="big">
         <Fit>
-          <Odo text={full(s.read)} d={800} />
+          <Odo text={full(s.read)} d={300} />
         </Fit>
       </p>
       <p className="h md">
-        <Line d={1000}>
+        <Line d={600}>
           posts saved for <span className="ser">someday.</span>
         </Line>
       </p>
       <p className="k mt">
-        <Line d={1150}>
+        <Line d={750}>
           {s.thisYear === s.read ? 'All' : full(s.thisYear)} of them written in {story.year}
         </Line>
       </p>
       {s.capped && (
         <p className="k sm">
-          <Line d={1250}>We read your latest {full(s.cap)}. Older ones stay put.</Line>
+          <Line d={850}>We read your latest {full(s.cap)}. Older ones stay put.</Line>
         </p>
       )}
       {story.smallPile && (
         <p className="k sm">
-          <Line d={1250}>A small pile. Here is what is in it.</Line>
+          <Line d={850}>A small pile. Here is what is in it.</Line>
         </p>
       )}
+      <Note story={story} k="count" d={1000} />
     </div>
+  );
+}
+
+/** The first slide: who your saves say you were trying to become, before any number. */
+function Become({ story }: { story: Story }) {
+  const ps = story.personas.slice(0, 4);
+  return (
+    <div className="sl-body sl-become">
+      <Shape kind="ring" d={100} style={{ right: '-26cqw', top: '4cqh', width: '70cqw' }} />
+      <div className="who">
+        <Face src={story.user.avatar} name={story.user.name ?? story.user.handle} className="pop" style={at(120)} />
+        <p className="k">
+          <Line d={250}>@{story.user.handle} · {story.year}</Line>
+        </p>
+      </div>
+      <h1 className="h lg">
+        <Line d={350}>In {story.year}</Line>
+        <Line d={460}>you were trying</Line>
+        <Line d={570}>
+          to <span className="ser acc">become</span>
+        </Line>
+      </h1>
+      <ol className="drop">
+        {ps.map((p, i) => (
+          <li key={p.name} style={at(800 + i * 260)}>
+            <span className="emo-s">{p.emoji}</span>
+            <span className="ser">{p.name}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="push" />
+      <Note story={story} k="become" d={800 + ps.length * 260 + 150} />
+      <p className="k sm">
+        <Line d={900 + ps.length * 260 + 250}>Read from your bookmarks. Tap to see the proof.</Line>
+      </p>
+    </div>
+  );
+}
+
+/** One line from the AI after the number, so the story sounds like it knows you. Hidden when there is none. */
+function Note({ story, k, d }: { story: Story; k: NoteKey; d: number }) {
+  const t = story.notes?.[k];
+  if (!t) return null;
+  return (
+    <p className="note rise" style={at(d)}>
+      <span className="note-bar" aria-hidden="true" />
+      {t}
+    </p>
   );
 }
 
@@ -244,6 +290,7 @@ function Accounts({ story }: { story: Story }) {
           ))}
         </ol>
       )}
+      <Note story={story} k="accounts" d={1350} />
     </div>
   );
 }
@@ -261,7 +308,7 @@ function PersonaSlide({ story, index }: { story: Story; index: number }) {
     <div className="sl-body sl-persona">
       <Shape kind={index % 2 ? 'burst' : 'disc'} d={100} style={{ left: '-14cqw', top: '9cqh', width: '64cqw' }} />
       <p className="k">
-        <Line d={100}>{index === 0 ? `Who you tried to become` : 'And also'}</Line>
+        <Line d={100}>{`Exhibit ${String.fromCharCode(65 + index)}`}</Line>
         <Line d={160} className="k-r">
           {index + 1} of {n}
         </Line>
@@ -325,6 +372,7 @@ function Forgotten({ story }: { story: Story }) {
           <Line d={1150}>And {f.length - 1} more like it.</Line>
         </p>
       )}
+      <Note story={story} k="forgotten" d={1250} />
     </div>
   );
 }
@@ -448,6 +496,7 @@ function Turn({ story }: { story: Story }) {
         <Stat d={1100} n={short(m.likes)} k="likes" />
         {m.busiestMonth && <Stat d={1200} n={MONTHS[m.busiestMonth.month - 1].slice(0, 3)} k="busiest" />}
       </div>
+      <Note story={story} k="made" d={1350} />
     </div>
   );
 }
@@ -512,6 +561,7 @@ function Year({ story }: { story: Story }) {
           <Line d={1300}>50+ means we stopped counting that month.</Line>
         </p>
       )}
+      <Note story={story} k="year" d={1450} />
     </div>
   );
 }
@@ -549,6 +599,7 @@ function Banger({ story }: { story: Story }) {
       <p className="k center">
         <Line d={1100}>{new Date(b.createdAt).toLocaleDateString('en', { month: 'long', day: 'numeric' })}. Frame it.</Line>
       </p>
+      <Note story={story} k="banger" d={1350} />
     </div>
   );
 }
@@ -602,6 +653,7 @@ function Versus({ story }: { story: Story }) {
           </Line>
         </p>
       )}
+      <Note story={story} k="versus" d={1500} />
     </div>
   );
 }
@@ -628,6 +680,87 @@ function Lanes({ story }: { story: Story }) {
       </ol>
       <div className="push" />
       <Marquee text={lanes.map((l) => l.name).join(' ✦ ')} d={900} style={{ bottom: '8cqh', ['--r' as string]: '-3deg' }} />
+      <Note story={story} k="lanes" d={1300} />
+    </div>
+  );
+}
+
+/** The portfolio we built from the year, playing inside a browser, so you see it is yours before you open it. */
+function Site({ story }: { story: Story }) {
+  const m = story.made && story.made.posts > 0 ? story.made : null;
+  const host = typeof window !== 'undefined' ? window.location.host : 'someday';
+  const name = story.user.name ?? story.user.handle;
+  return (
+    <div className="sl-body sl-site">
+      <p className="k">
+        <Line d={100}>One more thing</Line>
+      </p>
+      <h2 className="h lg">
+        <Line d={200}>We turned your year</Line>
+        <Line d={320}>
+          into <span className="ser acc">your page.</span>
+        </Line>
+      </h2>
+      <div className="browser rise" style={at(550)}>
+        <div className="bb">
+          <i />
+          <i />
+          <i />
+          <span>
+            {host}/u/{story.user.handle}
+          </span>
+        </div>
+        <div className="view">
+          <div className="roll">
+            <div className="pv-head">
+              <Face src={story.user.avatar} name={name} />
+              <div>
+                <b>{name}</b>
+                <span>@{story.user.handle}</span>
+              </div>
+            </div>
+            {story.personas.length > 0 && (
+              <div className="pv-chips">
+                {story.personas.slice(0, 3).map((p) => (
+                  <span key={p.name}>
+                    {p.emoji} {p.name}
+                  </span>
+                ))}
+              </div>
+            )}
+            {m && (
+              <p className="pv-num">
+                I posted <b>{full(m.posts)}</b> times in {story.year}
+                {m.postsWithViews > 0 && (
+                  <>
+                    {' '}to <b className="acc-t">{short(m.views)}</b> views
+                  </>
+                )}
+                .
+              </p>
+            )}
+            {m && m.bangers.length > 0 && <p className="pv-k">Best posts</p>}
+            {(m?.bangers ?? []).slice(0, 3).map((p) => (
+              <MiniPost key={p.id} post={p} clamp={3} foot={<span>{p.metrics.views !== null ? `${short(p.metrics.views)} views · ` : ''}{short(p.metrics.likes)} likes</span>} />
+            ))}
+            {story.lanes.length > 0 && (
+              <div className="pv-chips">
+                {story.lanes.map((l) => (
+                  <span key={l.name}>{l.name}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+      <div className="acts">
+        <Link to={`/u/${story.user.handle}`} className="act main rise" style={at(900)}>
+          Get my page <span>→</span>
+        </Link>
+      </div>
+      <p className="k sm center">
+        <Line d={1050}>Free. Share the link, or put it on your own Netlify site.</Line>
+      </p>
     </div>
   );
 }

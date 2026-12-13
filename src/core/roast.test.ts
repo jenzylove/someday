@@ -143,3 +143,14 @@ describe('bio check', async () => {
     expect(parseBio({ bio: 'Plain.', intro: 'Hi. Bye.' })).toEqual({ bio: 'Plain.', intro: 'Hi. Bye.' });
   });
 });
+
+import { cleanNotes, withCommas } from './roast';
+describe('notes and number formatting', () => {
+  it('writes big numbers with commas and leaves years alone', () => {
+    expect(withCommas('447 posts and 596941 views in 2026')).toBe('447 posts and 596,941 views in 2026');
+  });
+  it('keeps notes that only use counted numbers and drops the rest', () => {
+    const n = cleanNotes({ count: '98 saves, mostly hackathons.', banger: 'Your post hit 999 likes.', made: 'You went from saving to shipping.' }, { saves: 98 });
+    expect(n).toEqual({ count: '98 saves, mostly hackathons.', made: 'You went from saving to shipping.' });
+  });
+});

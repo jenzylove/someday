@@ -3,7 +3,7 @@ import type { ThemeId } from '../../src/core/ai-parse';
 import type { Post } from '../../src/core/types';
 
 /** Bump when the bio writer improves, so pages with an older generated bio get a new one. */
-export const BIO_VERSION = 2;
+export const BIO_VERSION = 3;
 
 export interface PageData {
   year: number;
@@ -26,6 +26,10 @@ export interface PageData {
     bestMonth: number | null;
   } | null;
   readingList: PostPreview[];
+  /** Which story this page was built from. A newer story rebuilds the page. */
+  storyAt?: string | null;
+  /** Persona names the user chose to hide. */
+  hiddenPersonas?: string[];
 }
 
 /** Everything on the page comes from the stored story, the kept list, or words the user approved. */
@@ -62,5 +66,12 @@ export function buildPageData(input: {
         }
       : null,
     readingList: input.kept.slice(0, 12).map(preview),
+    storyAt: storyStamp(story),
+    hiddenPersonas: input.hiddenPersonas,
   };
+}
+
+/** A stamp for the story a page was built from. */
+export function storyStamp(story: Story): string | null {
+  return story.readAt ?? story.ownRead?.at ?? null;
 }

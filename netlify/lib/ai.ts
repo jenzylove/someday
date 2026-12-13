@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { parseBio, parseJson, parseLanes, parsePersonas, parseRoast, parseSummary, parseTheme, type ThemeId } from '../../src/core/ai-parse';
-import type { Facts, RoastFacts, Words } from '../../src/core/roast';
+import { cleanNotes, type Facts, type Notes, type RoastFacts, type RoastMaterial, type Words } from '../../src/core/roast';
 import type { Lane, Persona, Post } from '../../src/core/types';
 import { aiModel, env } from './env';
 import { guard, record } from './spend';
@@ -92,33 +92,49 @@ export function findLanes(own: Post[]): Promise<Lane[] | null> {
   );
 }
 
-const ROAST_TASK = `You are the funniest friend at the party, roasting this person's year on X out loud. Think the best Spotify Wrapped lines and the roast tweets people screenshot.
+const ROAST_TASK = `You are the funniest friend at the party, and you actually followed this person all year. You are narrating their year on X back to them, Spotify Wrapped style, in lines people screenshot.
 
-Write 6 one liners. Each one:
-1. Is built on a contrast between two facts: what they saved vs what they made, hoarding vs reading, who they study vs what they post, last year vs this year, a big number vs a tiny one.
-2. Is under 100 characters, specific to these facts, and lands like a punchline. No setup, no explaining the joke.
-3. Uses only numbers from "facts", written exactly as given (commas allowed, no rounding, no "k", no percentages, no math of your own). It may name things from "words".
-4. Never mentions looks, identity, money, health or anything outside these facts. Teasing, never cruel. Never claims what they read, opened or when they saved something.
+You get "facts" (numbers code counted), "words" (names you may use) and "material": the real posts they saved and wrote, in their own words. Read the material first. The whole point is that they feel KNOWN: name the actual things from their year (the project they kept posting about, the kind of post they kept saving, the account they could not stop saving, the post that blew up and what it was about). A line that could be said about anyone is a failed line.
+
+Write two things.
+
+A) "lines": 6 roast one liners for the verdict slide. Each one is a contrast between two real things (what they saved vs what they made, who they study vs what they post, this year vs last year, the dream vs the receipts) and names something concrete from the material.
+
+B) "notes": one line per slide, shown right after that slide's number, in second person, so the story alternates: number, then you showing you know them.
+  become: what their saves say they were trying to become this year, naming what the saves were actually about. Warm with a wink.
+  count: a reaction to how many posts they saved, tied to what most of those saves are about.
+  accounts: about top_author and why they keep saving them.
+  forgotten: about the oldest save still waiting, naming what it was about.
+  made: the turn from saving to making, naming what they actually posted about.
+  year: about their busiest posting month and what they were posting then.
+  banger: about their biggest post, naming what it was about.
+  versus: this year against last year.
+  lanes: about what they post about, in one line.
+Leave a note out (empty string) if the facts for it are missing.
+
+Rules for every line:
+1. Under 110 characters. Lands like a punchline. No setup, no explaining the joke.
+2. Numbers only from "facts", written exactly as given (no rounding, no "k", no percentages, no math). Most lines need no number at all; name things instead.
+3. Topics, project names and accounts may come from "material" and "words". Never invent events, wins or names that are not in the material.
+4. Never mentions looks, identity, money, health. Teasing, never cruel. Never claims what they read, opened or when they saved something.
 5. Plain words. No hyphens or dashes as punctuation, no hashtags, no emoji.
 
-How to read the facts: own_posts is posts they wrote this year, own_posts_last_year the same for last year (missing means we could not read it). A fact ending in _is_a_minimum set to 1 means the real number is higher, so say "at least" or avoid the exact number. bookmarks_capped 1 means they have even more saves than we read. saves_per_own_post 9 means 9 saves for every post they wrote. oldest_forgotten_save_months is how old the oldest post still sitting in their pile is.
+How to read the facts: own_posts is posts they wrote this year, own_posts_last_year the same for last year. A fact ending in _is_a_minimum set to 1 means the real number is higher, so say "at least" or avoid it. saves_per_own_post 9 means 9 saves for every post they wrote. oldest_forgotten_save_months is how old the oldest post still in their pile is.
 
-EXAMPLES. These are written against made up facts, not this person. Copy the shape and the contrast, never the numbers or names:
-(example facts: saves 412, own_posts 9, persona_1 "a productivity guru", persona_1_saves 61, cleared 0, top_author "@naval", top_author_saves 23, oldest_forgotten_save_months 11, reading_hours 38, own_posts_last_year 140)
-"412 saves, 9 posts. You are not a creator, you are an archive."
-"61 saves on becoming a productivity guru. 0 cleared. Very on brand."
-"23 saves from @naval and not one of your posts sounds like him."
-"One save has been waiting 11 months. It has given up on you."
-"38 hours of reading saved, like a gym membership for your eyes."
-"140 posts last year, 9 this year. The comeback is still in drafts."
+SHAPE EXAMPLES, written for a made up person (saves 412, own_posts 9, persona "a productivity guru", top_author "@naval", best post about quitting their job to bake bread). Copy the shape and the specificity, never the content:
+"412 saves on morning routines. Your mornings stayed exactly the same."
+"You saved @naval 23 times and then posted about sourdough. Respect."
+"Your biggest post this year was quitting your job for bread. Nobody saw that coming, least of all LinkedIn."
+"The productivity guru era produced 9 posts. Efficient, technically."
 
-Return {"lines":["", "", "", "", "", ""]}`;
+Return {"lines":["","","","","",""],"notes":{"become":"","count":"","accounts":"","forgotten":"","made":"","year":"","banger":"","versus":"","lanes":""}}`;
 
-/** Up to six roast lines that may only use the numbers code counted. Bad lines are dropped one by one. */
-export function writeRoast(rf: RoastFacts): Promise<string[] | null> {
-  return callJson(ROAST_TASK, { facts: rf.facts, words: rf.words }, 900, (raw) => {
-    const l = parseRoast(raw, rf.facts, rf.words);
-    return l.length >= 2 ? l : null;
+/** Roast lines and one note per slide. Numbers may only come from the facts code counted; bad lines are dropped one by one. */
+export function writeRoast(rf: RoastFacts, material: RoastMaterial): Promise<{ lines: string[]; notes: Notes } | null> {
+  return callJson(ROAST_TASK, { facts: rf.facts, words: rf.words, material }, 1800, (raw) => {
+    const lines = parseRoast(raw, rf.facts, rf.words);
+    const notes = cleanNotes((raw as { notes?: unknown } | null)?.notes, rf.facts, rf.words);
+    return lines.length >= 2 || Object.keys(notes).length >= 3 ? { lines, notes } : null;
   });
 }
 
@@ -156,19 +172,27 @@ function bioFacts(input: BioInput): { facts: Facts; words: Words } {
   return { facts, words };
 }
 
-/** A bio and a two sentence intro for the portfolio page, built from what the user actually posted. The user can edit both. */
+/** A one line bio and a two sentence intro for the portfolio page, built from what the user actually posted. The user can edit both. */
 export function writeBio(input: BioInput): Promise<{ bio: string; intro: string } | null> {
-  const { facts, words } = bioFacts(input);
+  // Their X bio is left out on purpose: it is full of contact lines and tags that make a portfolio look like a profile dump.
+  const { xBio: _skip, ...rest } = input;
+  const { facts, words } = bioFacts({ ...input, xBio: null });
   return callJson(
-    'Write a creator portfolio bio (under 160 characters) and an intro (exactly 2 sentences), first person, for this X user. ' +
-      'Read their top posts first: name concrete things from them, the products, projects, wins, places or numbers they actually posted about. ' +
-      'The bio says what they make or do in specific words; the intro says what they posted about this year and where they are heading (personas). ' +
+    'Write a portfolio headline bio and an intro for this X user, first person, from their top posts. ' +
+      'bio: ONE clean line under 80 characters that says what they do, the way a sharp personal site would, for example "I build small apps and ship them before the deadline." or "I cook West African food for people who say they cannot cook." ' +
+      'No contact info, no handles, no links, no "DM", no list of roles separated by pipes or slashes, no buzzwords. ' +
+      'intro: exactly 2 short sentences naming concrete things from their top posts (the projects, wins or topics they actually posted about) and what they are heading toward (personas). ' +
       'Every fact and number must appear in the input; never invent achievements, employers or numbers. ' +
       'Banned: passionate, enthusiast, lover of, journey, innovative, driven, guru, thought leader, hashtags, emoji, hyphens or dashes as punctuation. ' +
-      'Sound like a person, not a LinkedIn headline. Return {"bio":"","intro":""}',
-    input,
+      'Return {"bio":"","intro":""}',
+    rest,
     700,
-    (raw) => parseBio(raw, facts, words),
+    (raw) => {
+      const r = parseBio(raw, facts, words);
+      if (!r) return null;
+      if (r.bio.length > 100 || /@|https?:|www\.|\bdm\b|contact|\||\s\/\s|airdrop/i.test(r.bio)) return null;
+      return r;
+    },
   );
 }
 

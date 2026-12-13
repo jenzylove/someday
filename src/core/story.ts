@@ -29,6 +29,8 @@ export function preview(p: Post): PostPreview {
   };
 }
 
+export type NoteKey = 'become' | 'count' | 'accounts' | 'forgotten' | 'made' | 'year' | 'banger' | 'versus' | 'lanes';
+
 export interface Story {
   /** Shape version. Stories below STORY_VERSION are read again on the next visit. */
   version?: number;
@@ -72,6 +74,10 @@ export interface Story {
   /** Same numbers for last year, for the "you vs 2025" slide. Null when last year could not be read. */
   /** Where this year's own posts came from. Only an X timeline read can be grown with newer posts later. */
   ownRead?: { source: 'x' | 'apify'; year: number; at: string };
+  /** One line per slide, written by the AI from the real year and checked like the roast. Shown after the number. */
+  notes?: Partial<Record<NoteKey, string>>;
+  /** When this story was built. Portfolio pages built from an older story are rebuilt. */
+  readAt?: string;
   lastYear?: {
     year: number;
     posts: number;
@@ -117,7 +123,7 @@ export function forgottenSaves(pile: Post[], now: Date, n = 3): Post[] {
 }
 
 /** Bump when the story gains fields the app needs, so older stored stories are read again. */
-export const STORY_VERSION = 2;
+export const STORY_VERSION = 3;
 
 /** True when a stored story was built before the current shape and should be read again. */
 export function isStale(story: Pick<Story, 'version' | 'timeline'> | null): boolean {
@@ -246,6 +252,8 @@ export type SlideKind =
   | 'year' // own posts month by month, best weekday and hour
   | 'banger' // the biggest own post, full screen
   | 'versus' // this year against last year
+  | 'become' // who your saves say you were trying to be, before any number
+  | 'site' // a preview of the portfolio page we built from the year
   | 'share';
 
 export interface Slide {
@@ -255,12 +263,14 @@ export interface Slide {
 
 /** The tap through order. Slides with nothing true to say are left out. */
 export function slides(story: Story): Slide[] {
-  const out: Slide[] = [{ kind: 'count' }];
+  // Who you were trying to be comes first, then the saves, then what you actually made, then the verdict and your page.
+  const out: Slide[] = [];
+  if (story.personas.length > 0) out.push({ kind: 'become' });
+  story.personas.forEach((_, index) => out.push({ kind: 'persona', index }));
+  out.push({ kind: 'count' });
   if (story.saves.busiestMonth && story.saves.busiestMonth.count > 0) out.push({ kind: 'month' });
   if (story.saves.topAuthors.length > 0) out.push({ kind: 'accounts' });
-  story.personas.forEach((_, index) => out.push({ kind: 'persona', index }));
   if (story.forgotten && story.forgotten.length > 0) out.push({ kind: 'forgotten' });
-  if (story.roast.length > 0) out.push({ kind: 'roast' });
   if (story.reading.minutes > 0 || story.links.total > 0) out.push({ kind: 'debt' });
   const made = story.made && story.made.posts > 0 ? story.made : null;
   if (made) {
@@ -271,6 +281,8 @@ export function slides(story: Story): Slide[] {
     if (ly && (ly.posts > 0 || ly.views > 0 || ly.likes > 0)) out.push({ kind: 'versus' });
   }
   if (story.lanes.length > 0) out.push({ kind: 'lanes' });
+  if (story.roast.length > 0) out.push({ kind: 'roast' });
+  if (made || story.personas.length > 0) out.push({ kind: 'site' });
   out.push({ kind: 'share' });
   return out;
 }
