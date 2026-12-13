@@ -17,7 +17,7 @@ export function useReveal<T extends HTMLElement>() {
       },
       { rootMargin: '0px 0px -10% 0px', threshold: 0.12 },
     );
-    root.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    root.querySelectorAll('.reveal, .rv').forEach((el) => io.observe(el));
     return () => io.disconnect();
   });
   return ref;

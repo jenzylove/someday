@@ -36,7 +36,7 @@ export function Footer() {
         </nav>
       </div>
       <div className="sf-word" aria-hidden="true">
-        someday
+        some<span className="serif">day</span>
       </div>
       <p className="sf-small">
         Not made by or with X Corp. Every number is read from X or counted by code. Made for Netlify Unwrapped 2026.

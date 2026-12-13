@@ -2,6 +2,7 @@
 // timed with a --d delay, so holding the screen pauses all of them at once.
 import { useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { PostPreview } from '../core/story';
+import './motion.css';
 
 export const at = (ms: number, more?: CSSProperties): CSSProperties => ({ ['--d' as string]: `${ms}ms`, ...more });
 

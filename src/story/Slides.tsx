@@ -38,27 +38,28 @@ const MINT = '#38f2b0';
 const VIOLET = '#a77bff';
 
 export function accentOf(slide: Slide): string {
+  // orange is kept for one slide only; everything else rotates lime, pink, blue, violet, mint
   switch (slide.kind) {
     case 'count':
-    case 'turn':
+    case 'roast':
     case 'share':
       return LIME;
     case 'month':
-    case 'roast':
-    case 'versus':
-      return ORANGE;
+    case 'debt':
+    case 'lanes':
+      return PINK;
     case 'accounts':
     case 'year':
       return BLUE;
     case 'persona':
-      return [PINK, MINT, VIOLET][(slide.index ?? 0) % 3];
+      return [VIOLET, MINT, PINK][(slide.index ?? 0) % 3];
     case 'forgotten':
-    case 'lanes':
+    case 'turn':
       return MINT;
-    case 'debt':
-      return PINK;
     case 'banger':
       return VIOLET;
+    case 'versus':
+      return ORANGE;
   }
 }
 

@@ -1,63 +1,73 @@
 .site-footer {
-  padding: 72px 22px calc(28px + env(safe-area-inset-bottom));
-  background: var(--ink);
-  color: var(--paper);
+  padding: 80px 20px calc(28px + env(safe-area-inset-bottom));
+  background: var(--k);
+  color: var(--b);
   overflow: hidden;
-  --line: color-mix(in oklab, var(--paper) 18%, transparent);
+  border-top: 1px solid rgba(242, 238, 230, 0.12);
+  --line: rgba(242, 238, 230, 0.14);
 }
 .sf-top {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
   display: grid;
-  gap: 40px;
+  gap: 44px;
 }
 .sf-brand p {
-  max-width: 340px;
-  margin: 16px 0 0;
-  color: color-mix(in oklab, var(--paper) 72%, transparent);
+  max-width: 360px;
+  margin: 18px 0 0;
+  font-size: 19px;
+  line-height: 1.4;
+  color: rgba(242, 238, 230, 0.72);
 }
-.site-footer svg rect {
-  fill: var(--paper);
-}
-.site-footer svg circle {
-  fill: var(--paper);
+.sf-brand .serif {
+  color: var(--lime);
 }
 .sf-cols {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 28px;
+  gap: 30px;
 }
 .sf-cols h4 {
-  margin: 0 0 10px;
-  font-size: 13px;
+  margin: 0 0 12px;
+  font: 500 12px / 1 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.12em;
-  color: color-mix(in oklab, var(--paper) 55%, transparent);
+  color: rgba(242, 238, 230, 0.45);
 }
 .sf-cols a {
   display: block;
   padding: 6px 0;
   text-decoration: none;
+  font-weight: 500;
+  transition:
+    color 0.2s,
+    transform 0.3s var(--spring);
 }
 .sf-cols a:hover {
-  color: var(--mark);
+  color: var(--lime);
+  transform: translateX(4px);
 }
 .sf-word {
   font-weight: 800;
-  font-size: clamp(88px, 27vw, 380px);
+  font-size: clamp(72px, 24vw, 360px);
   line-height: 0.8;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.075em;
   text-align: center;
-  margin: 56px 0 24px;
-  color: transparent;
-  -webkit-text-stroke: 1.5px color-mix(in oklab, var(--paper) 35%, transparent);
+  margin: 72px 0 28px;
+  color: var(--b);
   user-select: none;
 }
+.sf-word .serif {
+  color: var(--lime);
+  letter-spacing: -0.04em;
+  font-size: 1.08em;
+}
 .sf-small {
-  max-width: 1120px;
+  max-width: 1160px;
   margin: 0 auto;
-  font-size: 13px;
-  color: color-mix(in oklab, var(--paper) 55%, transparent);
+  font: 500 12px / 1.5 var(--mono);
+  letter-spacing: 0.04em;
+  color: rgba(242, 238, 230, 0.45);
 }
 @media (min-width: 760px) {
   .sf-top {

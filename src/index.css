@@ -1,19 +1,29 @@
-/* Someday: paper and ink, with one highlighter. */
+/* Someday: ink and bone, one loud accent at a time. The same language as the story. */
 :root {
-  --paper: #f6f1e7;
-  --paper-2: #ece4d4;
-  --paper-3: #e1d6c1;
-  --ink: #16130f;
-  --ink-2: #4a4237;
-  --ink-3: #7d7364;
-  --mark: #ff4d2e; /* the highlighter in light mode */
-  --mark-ink: #fff8ef;
-  --glow: #d6ff3d;
-  --good: #1f8a4c;
-  --bad: #c2321b;
-  --line: color-mix(in oklab, var(--ink) 14%, transparent);
+  --k: #0d0d0d;
+  --b: #f2eee6;
+  --lime: #c8ff2e;
+  --blue: #4d6bff;
+  --pink: #ff4f9a;
+  --mint: #38f2b0;
+  --violet: #a77bff;
+  --orange: #ff5b1f; /* sparingly */
 
-  --display: 'Bricolage Grotesque', ui-sans-serif, sans-serif;
+  /* page roles: dark by default */
+  --paper: var(--k);
+  --paper-2: #181818;
+  --paper-3: #262626;
+  --ink: var(--b);
+  --ink-2: rgba(242, 238, 230, 0.74);
+  --ink-3: rgba(242, 238, 230, 0.52);
+  --mark: var(--lime);
+  --mark-ink: var(--k);
+  --a: var(--lime);
+  --good: #38f2b0;
+  --bad: #ff6b6b;
+  --line: rgba(242, 238, 230, 0.14);
+
+  --display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
   --serif: 'Instrument Serif', ui-serif, Georgia, serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 
@@ -21,23 +31,34 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-  color-scheme: light;
+  color-scheme: dark;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #16130f;
-    --paper-2: #211d17;
-    --paper-3: #2d2820;
-    --ink: #f4eee2;
-    --ink-2: #c8bfae;
-    --ink-3: #8f8676;
-    --mark: #d6ff3d;
-    --mark-ink: #16130f;
-    --good: #7ee0a1;
-    --bad: #ff8a73;
-    color-scheme: dark;
-  }
+/* a bone section inside the ink page */
+.bone {
+  --paper: var(--b);
+  --paper-2: #e6e0d4;
+  --paper-3: #d8d0c0;
+  --ink: var(--k);
+  --ink-2: rgba(13, 13, 13, 0.74);
+  --ink-3: rgba(13, 13, 13, 0.55);
+  --line: rgba(13, 13, 13, 0.14);
+  --mark: var(--k);
+  --mark-ink: var(--b);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* film grain, laid over a whole screen */
+.grain::after {
+  content: '';
+  position: fixed;
+  inset: -60px;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
 *,
@@ -96,7 +117,15 @@ img {
 .mono {
   font-family: var(--mono);
   font-size: 0.78em;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
+}
+
+.kick {
+  font: 500 13px / 1.4 var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 0;
 }
 
 .hl {
@@ -167,8 +196,11 @@ img {
   text-align: center;
 }
 .page-note h1 {
-  font-size: clamp(34px, 8vw, 56px);
-  line-height: 1;
+  font-family: var(--display);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  font-size: clamp(48px, 13vw, 96px);
+  line-height: 0.9;
   margin: 0 0 16px;
 }
 .page-note p {
@@ -210,4 +242,60 @@ img {
     opacity: 1;
     transform: none;
   }
+}
+
+/* .rv: story motion (lines, words, odometers) waits until the block scrolls into view */
+.rv:not(.in),
+.rv:not(.in) * {
+  animation-play-state: paused !important;
+}
+
+/* 404 */
+.nf {
+  min-height: 100dvh;
+  overflow: hidden;
+}
+.nf-main {
+  position: relative;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 12vh 20px 80px;
+  font-family: var(--display);
+}
+.nf-main > .shape {
+  position: absolute;
+  z-index: 0;
+}
+.nf-main > *:not(.shape) {
+  position: relative;
+  z-index: 1;
+}
+.nf-main .kick .ln {
+  display: inline-block;
+}
+.nf-main h1 {
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: clamp(110px, 34vw, 300px);
+  line-height: 0.8;
+  letter-spacing: -0.08em;
+  margin: 18px 0 28px;
+}
+.nf-main h1 .serif {
+  color: var(--pink);
+  letter-spacing: -0.04em;
+}
+.nf-copy {
+  font-size: 20px;
+  color: var(--ink-2);
+  max-width: 440px;
+  margin: 0 0 30px;
+}
+.btn.nf-btn {
+  background: var(--lime);
+  color: var(--k);
+  min-height: 60px;
+  padding: 0 28px;
+  font-size: 18px;
+  gap: 12px;
 }
