@@ -131,24 +131,43 @@ export async function readBookmarks(
   return { posts: out.slice(0, max), reachedKnown: false };
 }
 
-/** Fallback for the user's own posts when Apify is not available. Counts against the budget. */
-export async function readOwnPostsFromX(userId: string, max = 300): Promise<Post[]> {
+/** Price per own post read. X charges less when the reader owns the developer app (APP_OWNER_HANDLE). */
+export function ownReadPrice(handle: string): number {
+  const owner = (process.env.APP_OWNER_HANDLE || 'Dollar782').toLowerCase();
+  return handle.toLowerCase() === owner ? env.prices.xOwnerReadPerPost : env.prices.xReadPerPost;
+}
+
+/**
+ * The user's own original posts and quotes (no replies, no reposts) written in [start, end), newest first,
+ * up to `max`. Every page is checked against the spend guard first.
+ */
+export async function readOwnPostsFromX(
+  userId: string,
+  opts: { start: string; end?: string; max: number; price: number; onPage?: (readSoFar: number) => Promise<void> | void },
+): Promise<Post[]> {
   const out: Post[] = [];
+  const seen = new Set<string>();
   let next: string | undefined;
-  const price = env.prices.xReadPerPost;
   do {
-    await guard(100 * price);
+    const size = Math.min(100, Math.max(5, opts.max - out.length)); // X wants 5 to 100
+    await guard(size * opts.price);
     const token = await accessTokenFor(userId);
+    const range = `start_time=${opts.start}${opts.end ? `&end_time=${opts.end}` : ''}`;
     const page = await get<XPage>(
-      `/users/${userId}/tweets?max_results=100&start_time=2026-01-01T00:00:00Z&exclude=replies,retweets&${POST_FIELDS}${next ? `&pagination_token=${next}` : ''}`,
+      `/users/${userId}/tweets?max_results=${size}&${range}&exclude=replies,retweets&${POST_FIELDS}${next ? `&pagination_token=${next}` : ''}`,
       token,
     );
     const posts = fromXPage(page);
-    await record('x_read', posts.length * price);
-    out.push(...posts);
+    await record('x_read', posts.length * opts.price);
+    for (const p of posts) {
+      if (seen.has(p.id)) continue;
+      seen.add(p.id);
+      out.push(p);
+    }
+    await opts.onPage?.(out.length);
     next = page.meta?.next_token;
-  } while (next && out.length < max);
-  return out.slice(0, max);
+  } while (next && out.length < opts.max);
+  return out.slice(0, opts.max);
 }
 
 /** Remove a bookmark on X. True only when X confirms it is gone. */

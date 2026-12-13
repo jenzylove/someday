@@ -135,3 +135,13 @@ describe('skipped runs', () => {
     expect(wasSkipped(undefined)).toBe(false);
   });
 });
+
+describe('coverage of a capped read', async () => {
+  const { coverage } = await import('./apify');
+  const p = (createdAt: string) => ({ id: createdAt, text: '', createdAt, authorId: '', authorHandle: 'me', links: [], metrics: { likes: 0, reposts: 0, replies: 0, quotes: 0, views: null } });
+  const now = new Date('2026-12-13T00:00:00Z');
+  it('marks the oldest month partly read and earlier months missing', () => {
+    expect(coverage([p('2026-12-01T00:00:00Z'), p('2026-04-10T00:00:00Z')], 2026, true, now)).toEqual({ cappedMonths: [4], missingMonths: [1, 2, 3] });
+    expect(coverage([p('2026-04-10T00:00:00Z')], 2026, false, now)).toEqual({ cappedMonths: [], missingMonths: [] });
+  });
+});

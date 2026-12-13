@@ -217,3 +217,19 @@ export function wasSkipped(statusMessage: unknown): boolean {
   const m = typeof statusMessage === 'string' ? statusMessage : '';
   return /fair.use|limit reached|queue busy|upgrade to an apify paid plan/i.test(m) && !/done \(\d+/i.test(m);
 }
+
+/**
+ * Which months of `year` a newest first read covered. When the read stopped at its cap, the month of the
+ * oldest post read is only partly read (capped) and every month before it was not read at all (missing).
+ */
+export function coverage(posts: Post[], year: number, capped: boolean, now: Date): YearRead {
+  if (!capped || posts.length === 0) return { cappedMonths: [], missingMonths: [] };
+  const oldest = posts.reduce((m, p) => (p.createdAt < m ? p.createdAt : m), posts[0].createdAt);
+  const d = new Date(oldest);
+  if (d.getUTCFullYear() !== year) return { cappedMonths: [], missingMonths: [] };
+  const month = d.getUTCMonth() + 1;
+  const started = monthWindows(year, now).length;
+  const missingMonths: number[] = [];
+  for (let m = 1; m < month && m <= started; m++) missingMonths.push(m);
+  return { cappedMonths: [month], missingMonths };
+}

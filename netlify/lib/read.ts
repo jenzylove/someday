@@ -1,4 +1,4 @@
-import type { OwnRead } from '../../src/core/apify';
+import { coverage, type OwnRead } from '../../src/core/apify';
 import { fallbackRoast, mergeRoast, monthsBetween, roastFacts } from '../../src/core/roast';
 import { tallyLinks } from '../../src/core/links';
 import { inYear, validatePersonas } from '../../src/core/stats';
@@ -11,28 +11,79 @@ import { messages } from './http';
 import { checkLinks } from './link-check';
 import { BudgetError } from './spend';
 import * as store from './store';
-import { readBookmarks, readOwnPostsFromX, XError } from './x-api';
+import { ownReadPrice, readBookmarks, readOwnPostsFromX, XError } from './x-api';
+
+const LAST_YEAR_X_CAP = 600;
+const OWN_POSTS_BUDGET_USD = 4; // most one read may spend on own posts at the X rate
 
 /**
- * The user's own posts: Apify month by month for this year and last year first, the official API
- * (this year only) if Apify is missing or every month failed. Null if both fail.
+ * The user's own posts.
+ * This year: the official X timeline first (complete and exact), Apify month by month if X fails.
+ * Last year: Apify month by month as a best effort; when it reads under half the months, the X timeline
+ * too if it still fits the per read budget. Null if nothing could be read for this year.
  */
-async function ownPosts(userId: string, handle: string, onMonth: (done: number, total: number) => void): Promise<OwnRead | null> {
-  try {
-    const fromApify = await readOwnPostsFromApify(handle, [YEAR - 1, YEAR], new Date(), onMonth);
-    if (fromApify) return fromApify;
-  } catch (err) {
+async function ownPosts(userId: string, handle: string, onRead: (readSoFar: number) => void): Promise<OwnRead | null> {
+  const price = ownReadPrice(handle);
+  const now = new Date();
+  const years: OwnRead['years'] = {};
+  const posts: Post[] = [];
+  const rethrowBudget = (err: unknown, where: string) => {
     if (err instanceof BudgetError) throw err;
-    console.error('own posts apify', err);
-  }
+    console.error(where, err);
+  };
+
+  let spent = 0;
   try {
-    const posts = await readOwnPostsFromX(userId);
-    return { posts, years: { [YEAR]: { cappedMonths: [], missingMonths: [] } } };
+    const max = env.maxOwnPosts;
+    const mine = await readOwnPostsFromX(userId, { start: `${YEAR}-01-01T00:00:00Z`, max, price, onPage: onRead });
+    spent += mine.length * price;
+    posts.push(...mine);
+    years[YEAR] = coverage(mine, YEAR, mine.length >= max, now);
   } catch (err) {
-    if (err instanceof BudgetError) throw err;
-    console.error('own posts', err);
-    return null;
+    rethrowBudget(err, 'own posts x');
+    try {
+      const fromApify = await readOwnPostsFromApify(handle, [YEAR], now);
+      if (fromApify?.years[YEAR]) {
+        posts.push(...fromApify.posts);
+        years[YEAR] = fromApify.years[YEAR];
+      }
+    } catch (err2) {
+      rethrowBudget(err2, 'own posts apify');
+    }
   }
+  if (!years[YEAR]) return null;
+
+  try {
+    const last = await readOwnPostsFromApify(handle, [YEAR - 1], now);
+    const got = last?.years[YEAR - 1];
+    if (last && got && 12 - got.missingMonths.length >= 6) {
+      posts.push(...last.posts);
+      years[YEAR - 1] = got;
+    } else {
+      const cap = Math.min(LAST_YEAR_X_CAP, Math.floor((OWN_POSTS_BUDGET_USD - spent) / price));
+      if (cap >= 50) {
+        const before = await readOwnPostsFromX(userId, {
+          start: `${YEAR - 1}-01-01T00:00:00Z`,
+          end: `${YEAR}-01-01T00:00:00Z`,
+          max: cap,
+          price,
+        });
+        posts.push(...before);
+        years[YEAR - 1] = coverage(before, YEAR - 1, before.length >= cap, now);
+      } else if (last && got) {
+        // Not enough room for X: keep what Apify read, with its missing months marked.
+        posts.push(...last.posts);
+        years[YEAR - 1] = got;
+      }
+    }
+  } catch (err) {
+    rethrowBudget(err, 'own posts last year');
+  }
+
+  const seen = new Set<string>();
+  const unique = posts.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
+  unique.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return { posts: unique, years };
 }
 
 /**
@@ -49,8 +100,10 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
 
     // Start the slow public read first so it runs while bookmarks load. Once the app is waiting on it,
     // each finished month moves the progress bar (and keeps the run marked as alive).
-    const ownPromise = ownPosts(userId, user.handle, (done, total) => {
-      if (step === 'posts') store.setProgress(userId, 'posts', done, total).catch(() => {});
+    let ownSoFar = 0;
+    const ownPromise = ownPosts(userId, user.handle, (n) => {
+      ownSoFar = n;
+      if (step === 'posts') store.setProgress(userId, 'posts', n, 0).catch(() => {});
     });
     ownPromise.catch(() => {}); // handled when awaited below
 
@@ -84,7 +137,7 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
     personas = validatePersonas(personas, saves, 3);
 
     step = 'posts';
-    await store.setProgress(userId, step, 0, 0);
+    await store.setProgress(userId, step, ownSoFar, 0);
     const ownRead = await ownPromise;
     const ownAll = ownRead?.posts ?? null;
     const ownThisYear = ownAll ? inYear(ownAll, YEAR) : null;

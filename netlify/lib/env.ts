@@ -30,7 +30,10 @@ export const env = {
     return process.env.NETLIFY_OAUTH_CLIENT_SECRET ?? '';
   },
   get dailyBudgetUsd() {
-    return num('DAILY_BUDGET_USD', 10);
+    return num('DAILY_BUDGET_USD', 25);
+  },
+  get maxOwnPosts() {
+    return Math.min(num('MAX_OWN_POSTS', 1200), 3200);
   },
   get maxBookmarks() {
     return Math.min(num('MAX_BOOKMARKS', 200), 800);
@@ -39,6 +42,8 @@ export const env = {
   get prices() {
     return {
       xReadPerPost: num('X_READ_USD_PER_POST', 0.005),
+      // X charges $0.001 a post when the app owner reads their own posts
+      xOwnerReadPerPost: num('X_OWNER_READ_USD_PER_POST', 0.001),
       xWritePerCall: num('X_WRITE_USD_PER_CALL', 0.01),
       apifyPerPost: num('APIFY_USD_PER_POST', 0.00025),
       aiInPerMTok: num('AI_USD_PER_MTOK_IN', 0.1),
