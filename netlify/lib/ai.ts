@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { parseBio, parseJson, parseLanes, parsePersonas, parseRoast, parseSummary, parseTheme, type ThemeId } from '../../src/core/ai-parse';
-import type { Facts } from '../../src/core/roast';
+import type { RoastFacts } from '../../src/core/roast';
 import type { Lane, Persona, Post } from '../../src/core/types';
 import { aiModel, env } from './env';
 import { guard, record } from './spend';
@@ -21,25 +21,35 @@ function estimateUsd(inputChars: number, maxTokens: number): number {
   return (inputChars / 3.5 / 1e6) * p.aiInPerMTok + (maxTokens / 1e6) * p.aiOutPerMTok;
 }
 
+// The model thinks before it answers (adaptive thinking is on by default on current models), and
+// thinking tokens count against max_tokens. With a small cap the answer was cut off before any JSON
+// came out, so every call gets this much room on top of what its answer needs.
+const THINKING_ROOM = 4000;
+
 /** One JSON call through AI Gateway, retried once. Returns null when the model gives nothing usable. */
 async function callJson<T>(task: string, input: unknown, maxTokens: number, parse: (raw: unknown) => T | null): Promise<T | null> {
   const content = `${task}\n\nInput:\n${JSON.stringify(input)}`;
+  const cap = maxTokens + THINKING_ROOM;
   for (let attempt = 0; attempt < 2; attempt++) {
-    await guard(estimateUsd(content.length, maxTokens));
+    await guard(estimateUsd(content.length, cap));
     try {
       const res = await anthropic().messages.create({
         model: aiModel(),
-        max_tokens: maxTokens,
+        max_tokens: cap,
         output_config: { effort: 'low' },
         system: RULES,
         messages: [{ role: 'user', content }],
       });
       const p = env.prices;
       await record('ai', (res.usage.input_tokens / 1e6) * p.aiInPerMTok + (res.usage.output_tokens / 1e6) * p.aiOutPerMTok);
-      if (res.stop_reason === 'refusal') return null;
+      if (res.stop_reason === 'refusal') {
+        console.error('ai refusal', task.slice(0, 60));
+        return null;
+      }
       const text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
       const parsed = parse(parseJson(text));
       if (parsed !== null) return parsed;
+      console.error('ai unusable', { task: task.slice(0, 60), stop: res.stop_reason, out: res.usage.output_tokens, text: text.slice(0, 300) });
     } catch (err) {
       console.error('ai', err);
     }
@@ -82,19 +92,34 @@ export function findLanes(own: Post[]): Promise<Lane[] | null> {
   );
 }
 
-/** Three funny lines that may only use the numbers code counted. */
-export function writeRoast(facts: Facts, personas: Persona[]): Promise<string[] | null> {
-  return callJson(
-    'Write 3 short, funny, kind roast lines about this person\'s X bookmarks, each under 110 characters. ' +
-      'You may only use numbers that appear in facts. Do not claim what they read or opened. ' +
-      'Return {"lines":["","",""]}',
-    { facts, personas: personas.map((p) => ({ name: p.name, saves: p.postIds.length })) },
-    600,
-    (raw) => {
-      const l = parseRoast(raw, facts);
-      return l.length ? l : null;
-    },
-  );
+const ROAST_TASK = `You are the funniest friend at the party, roasting this person's year on X out loud. Think the best Spotify Wrapped lines and the roast tweets people screenshot.
+
+Write 6 one liners. Each one:
+1. Is built on a contrast between two facts: what they saved vs what they made, hoarding vs reading, who they study vs what they post, last year vs this year, a big number vs a tiny one.
+2. Is under 100 characters, specific to these facts, and lands like a punchline. No setup, no explaining the joke.
+3. Uses only numbers from "facts", written exactly as given (commas allowed, no rounding, no "k", no percentages, no math of your own). It may name things from "words".
+4. Never mentions looks, identity, money, health or anything outside these facts. Teasing, never cruel. Never claims what they read, opened or when they saved something.
+5. Plain words. No hyphens or dashes as punctuation, no hashtags, no emoji.
+
+How to read the facts: own_posts is posts they wrote this year, own_posts_last_year the same for last year (missing means we could not read it). A fact ending in _is_a_minimum set to 1 means the real number is higher, so say "at least" or avoid the exact number. bookmarks_capped 1 means they have even more saves than we read. saves_per_own_post 9 means 9 saves for every post they wrote. oldest_forgotten_save_months is how old the oldest post still sitting in their pile is.
+
+EXAMPLES. These are written against made up facts, not this person. Copy the shape and the contrast, never the numbers or names:
+(example facts: saves 412, own_posts 9, persona_1 "a productivity guru", persona_1_saves 61, cleared 0, top_author "@naval", top_author_saves 23, oldest_forgotten_save_months 11, reading_hours 38, own_posts_last_year 140)
+"412 saves, 9 posts. You are not a creator, you are an archive."
+"61 saves on becoming a productivity guru. 0 cleared. Very on brand."
+"23 saves from @naval and not one of your posts sounds like him."
+"One save has been waiting 11 months. It has given up on you."
+"38 hours of reading saved, like a gym membership for your eyes."
+"140 posts last year, 9 this year. The comeback is still in drafts."
+
+Return {"lines":["", "", "", "", "", ""]}`;
+
+/** Up to six roast lines that may only use the numbers code counted. Bad lines are dropped one by one. */
+export function writeRoast(rf: RoastFacts): Promise<string[] | null> {
+  return callJson(ROAST_TASK, { facts: rf.facts, words: rf.words }, 900, (raw) => {
+    const l = parseRoast(raw, rf.facts, rf.words);
+    return l.length >= 2 ? l : null;
+  });
 }
 
 /** Two plain lines saying what a saved post is about. */

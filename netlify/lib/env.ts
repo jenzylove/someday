@@ -18,7 +18,7 @@ export const env = {
     return process.env.APIFY_TOKEN ?? '';
   },
   get apifyActor() {
-    return process.env.APIFY_ACTOR || 'apidojo~tweet-scraper';
+    return process.env.APIFY_ACTOR || 'kaitoeasyapi~twitter-x-data-tweet-scraper-pay-per-result-cheapest';
   },
   get tokenSecret() {
     return process.env.TOKEN_SECRET ?? '';
@@ -40,7 +40,7 @@ export const env = {
     return {
       xReadPerPost: num('X_READ_USD_PER_POST', 0.005),
       xWritePerCall: num('X_WRITE_USD_PER_CALL', 0.01),
-      apifyPerPost: num('APIFY_USD_PER_POST', 0.0004),
+      apifyPerPost: num('APIFY_USD_PER_POST', 0.00025),
       aiInPerMTok: num('AI_USD_PER_MTOK_IN', 0.1),
       aiOutPerMTok: num('AI_USD_PER_MTOK_OUT', 0.5),
     };
