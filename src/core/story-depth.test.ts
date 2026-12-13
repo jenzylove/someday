@@ -47,7 +47,7 @@ describe('own post depth', () => {
   };
 
   it('fills the timeline, months and last year from the fuller read', () => {
-    const s = buildStory({ ...base, ownYears: { 2025: { cappedMonths: [3] }, 2026: { cappedMonths: [6, 1] } } });
+    const s = buildStory({ ...base, ownYears: { 2025: { cappedMonths: [3], missingMonths: [12, 1] }, 2026: { cappedMonths: [6, 1], missingMonths: [9] } } });
     expect(s.made?.posts).toBe(3);
     expect(s.timeline).toEqual([
       { t: '2026-01-05T09:00:00Z', views: 100, likes: 10 },
@@ -56,7 +56,8 @@ describe('own post depth', () => {
     ]);
     expect(s.madeMonths?.months[0]).toEqual({ month: 1, count: 2 });
     expect(s.madeMonths?.cappedMonths).toEqual([1, 6]);
-    expect(s.lastYear).toMatchObject({ year: 2025, posts: 2, views: 970, likes: 97, cappedMonths: [3] });
+    expect(s.madeMonths?.missingMonths).toEqual([9]);
+    expect(s.lastYear).toMatchObject({ year: 2025, posts: 2, views: 970, likes: 97, cappedMonths: [3], missingMonths: [1, 12] });
     expect(s.lastYear?.best?.metrics.likes).toBe(90);
     expect(s.lastYear?.months[2]).toEqual({ month: 3, count: 2 });
     expect(s.forgotten?.map((p) => p.authorHandle)).toEqual(['jane']);

@@ -128,11 +128,11 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
             likes: story.made.likes,
             bestLikes: story.made.best?.metrics.likes ?? null,
             busiestMonth: story.made.busiestMonth,
-            cappedMonths: story.madeMonths?.cappedMonths.length ?? 0,
+            cappedMonths: (story.madeMonths?.cappedMonths.length ?? 0) + (story.madeMonths?.missingMonths?.length ?? 0),
           }
         : null,
       lastYear: story.lastYear
-        ? { posts: story.lastYear.posts, views: story.lastYear.views, likes: story.lastYear.likes, cappedMonths: story.lastYear.cappedMonths.length }
+        ? { posts: story.lastYear.posts, views: story.lastYear.views, likes: story.lastYear.likes, cappedMonths: story.lastYear.cappedMonths.length + (story.lastYear.missingMonths?.length ?? 0) }
         : null,
     });
     story.roast = mergeRoast(await writeRoast(rf), fallbackRoast(rf));

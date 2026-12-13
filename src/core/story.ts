@@ -64,7 +64,7 @@ export interface Story {
   /** Every own post this year as compact points, so the browser can chart months, weekdays and hours in local time. */
   timeline?: { t: string; views: number | null; likes: number }[];
   /** Own posts per month this year, and the months where we hit the per month read limit (show "50+"). */
-  madeMonths?: { months: MonthCount[]; cappedMonths: number[] };
+  madeMonths?: { months: MonthCount[]; cappedMonths: number[]; /** months we could not read at all: show them as unknown, not 0 */ missingMonths?: number[] };
   /** Same numbers for last year, for the "you vs 2025" slide. Null when last year could not be read. */
   lastYear?: {
     year: number;
@@ -74,6 +74,8 @@ export interface Story {
     best: PostPreview | null;
     months: MonthCount[];
     cappedMonths: number[];
+    /** months we could not read at all: show them as unknown, not 0 */
+    missingMonths?: number[];
   } | null;
 }
 
@@ -89,7 +91,7 @@ export interface StoryInput {
   /** Saves still in the pile (not swiped away). Defaults to `saves`. */
   pile?: Post[];
   /** Which years of own posts were read, with months that hit the read limit. Missing year = not read. */
-  ownYears?: Record<number, { cappedMonths: number[] }> | null;
+  ownYears?: Record<number, { cappedMonths: number[]; missingMonths?: number[] }> | null;
   /** The time of the read. Defaults to now. */
   now?: Date;
 }
@@ -114,7 +116,7 @@ export function bestPost(posts: Post[]): Post | null {
 }
 
 /** Totals for one year of own posts. */
-export function yearTotals(posts: Post[], year: number, cappedMonths: number[]): NonNullable<Story['lastYear']> {
+export function yearTotals(posts: Post[], year: number, cappedMonths: number[], missingMonths: number[] = []): NonNullable<Story['lastYear']> {
   const best = bestPost(posts);
   return {
     year,
@@ -124,6 +126,7 @@ export function yearTotals(posts: Post[], year: number, cappedMonths: number[]):
     best: best ? preview(best) : null,
     months: byMonth(posts),
     cappedMonths: [...cappedMonths].sort((a, b) => a - b),
+    missingMonths: [...missingMonths].sort((a, b) => a - b),
   };
 }
 
@@ -186,11 +189,15 @@ export function buildStory(input: StoryInput): Story {
           .map((p) => ({ t: p.createdAt, views: p.metrics.views, likes: p.metrics.likes }))
       : [],
     madeMonths: own
-      ? { months: byMonth(own), cappedMonths: [...(input.ownYears?.[YEAR]?.cappedMonths ?? [])].sort((a, b) => a - b) }
+      ? {
+          months: byMonth(own),
+          cappedMonths: [...(input.ownYears?.[YEAR]?.cappedMonths ?? [])].sort((a, b) => a - b),
+          missingMonths: [...(input.ownYears?.[YEAR]?.missingMonths ?? [])].sort((a, b) => a - b),
+        }
       : undefined,
     lastYear:
       lastYearRead && input.ownPosts
-        ? yearTotals(inYear(input.ownPosts, YEAR - 1), YEAR - 1, lastYearRead.cappedMonths)
+        ? yearTotals(inYear(input.ownPosts, YEAR - 1), YEAR - 1, lastYearRead.cappedMonths, lastYearRead.missingMonths ?? [])
         : null,
   };
 }
