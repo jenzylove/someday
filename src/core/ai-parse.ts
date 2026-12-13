@@ -1,5 +1,5 @@
 import type { Lane, Persona, Post } from './types';
-import { cleanRoastLine, type Facts, type Words } from './roast';
+import { cleanRoastLine, usesOnlyFacts, type Facts, type Words } from './roast';
 
 /** Pull the first JSON object or array out of a model reply, or null. */
 export function parseJson(text: string): unknown {
@@ -83,11 +83,24 @@ export function parseSummary(raw: unknown): string | null {
   return short(o?.summary ?? raw, 220);
 }
 
-export function parseBio(raw: unknown): { bio: string; intro: string } | null {
+/** Words that make a bio sound like every other bio. */
+export const BIO_CLICHES = /\b(passionate|enthusiast|lover of|journey|innovative|cutting.edge|dedicated to|driven|guru|ninja|thought leader|leveraging|synerg\w*|explorer of|on a mission|making waves)\b/i;
+
+/**
+ * A bio and intro. With facts given, every number must come from them and clichés and dashes are refused,
+ * so the words stay specific and true.
+ */
+export function parseBio(raw: unknown, facts?: Facts, words: Words = {}): { bio: string; intro: string } | null {
   const o = (raw ?? {}) as Record<string, unknown>;
   const bio = short(o.bio, 160);
   const intro = short(o.intro, 400);
-  return bio && intro ? { bio, intro } : null;
+  if (!bio || !intro) return null;
+  if (facts) {
+    for (const t of [bio, intro]) {
+      if (BIO_CLICHES.test(t) || /[—–]|\s-\s/.test(t) || !usesOnlyFacts(t, facts, words)) return null;
+    }
+  }
+  return { bio, intro };
 }
 
 export const THEMES = ['bold', 'editorial', 'kinetic', 'warm', 'signal'] as const;

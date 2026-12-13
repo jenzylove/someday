@@ -1,6 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { parseBio, parseJson, parseLanes, parsePersonas, parseRoast, parseSummary, parseTheme, type ThemeId } from '../../src/core/ai-parse';
-import type { RoastFacts } from '../../src/core/roast';
+import type { Facts, RoastFacts, Words } from '../../src/core/roast';
 import type { Lane, Persona, Post } from '../../src/core/types';
 import { aiModel, env } from './env';
 import { guard, record } from './spend';
@@ -133,21 +133,42 @@ export function summarise(post: Post): Promise<string | null> {
   );
 }
 
-/** A bio and a two sentence intro for the portfolio page. The user can edit both. */
-export function writeBio(input: {
+export interface BioInput {
   name: string | null;
   xBio: string | null;
   personas: string[];
   lanes: string[];
-  topPosts: string[];
-}): Promise<{ bio: string; intro: string } | null> {
+  topPosts: { text: string; views: number | null; likes: number; reposts: number }[];
+}
+
+/** Every number in the bio input, so the bio may only use those. Words from the input are allowed too. */
+function bioFacts(input: BioInput): { facts: Facts; words: Words } {
+  const facts: Facts = {};
+  const nums = [input.xBio ?? '', ...input.topPosts.map((p) => p.text)].join(' ').replace(/(?<=\d),(?=\d{3}\b)/g, '').match(/\d+(?:\.\d+)?/g) ?? [];
+  nums.forEach((n, i) => (facts[`n${i}`] = Number(n)));
+  input.topPosts.forEach((p, i) => {
+    if (p.views !== null) facts[`views_${i}`] = p.views;
+    facts[`likes_${i}`] = p.likes;
+    facts[`reposts_${i}`] = p.reposts;
+  });
+  const words: Words = {};
+  [...input.personas, ...input.lanes, input.name ?? ''].forEach((w, i) => (words[`w${i}`] = w));
+  return { facts, words };
+}
+
+/** A bio and a two sentence intro for the portfolio page, built from what the user actually posted. The user can edit both. */
+export function writeBio(input: BioInput): Promise<{ bio: string; intro: string } | null> {
+  const { facts, words } = bioFacts(input);
   return callJson(
-    'Write a creator portfolio bio under 160 characters and a 2 sentence intro, first person, for this X user. ' +
-      'Base it only on their lanes, their best posts and where they are heading (personas). No hashtags, no emoji, no invented achievements. ' +
-      'Return {"bio":"","intro":""}',
+    'Write a creator portfolio bio (under 160 characters) and an intro (exactly 2 sentences), first person, for this X user. ' +
+      'Read their top posts first: name concrete things from them, the products, projects, wins, places or numbers they actually posted about. ' +
+      'The bio says what they make or do in specific words; the intro says what they posted about this year and where they are heading (personas). ' +
+      'Every fact and number must appear in the input; never invent achievements, employers or numbers. ' +
+      'Banned: passionate, enthusiast, lover of, journey, innovative, driven, guru, thought leader, hashtags, emoji, hyphens or dashes as punctuation. ' +
+      'Sound like a person, not a LinkedIn headline. Return {"bio":"","intro":""}',
     input,
-    500,
-    parseBio,
+    700,
+    (raw) => parseBio(raw, facts, words),
   );
 }
 

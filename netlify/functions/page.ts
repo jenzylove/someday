@@ -3,7 +3,7 @@ import { parseTheme, THEMES, type ThemeId } from '../../src/core/ai-parse';
 import { pickTheme, writeBio } from '../lib/ai';
 import { requireUser } from '../lib/auth';
 import { fail, json, messages, readBody, safely } from '../lib/http';
-import { buildPageData, type PageData } from '../lib/page-data';
+import { BIO_VERSION, buildPageData, type PageData } from '../lib/page-data';
 import { getPageByUser, getStory, getUser, keptSaves, putPage, setPublished } from '../lib/store';
 
 interface Body {
@@ -49,18 +49,25 @@ export default async (req: Request) =>
     if (!story || !user) return fail(messages.notReady, 404);
     const body = (await readBody<Body>(req)) ?? {};
 
-    let bio = clean(body.bio, 160) ?? existing?.data.bio ?? null;
-    let intro = clean(body.intro, 400) ?? existing?.data.intro ?? null;
+    // A bio from an older writer is written again unless the user is sending their own words now.
+    const keepOld = existing && (existing.data.bioVersion ?? 1) >= BIO_VERSION;
+    let bio = clean(body.bio, 160) ?? (keepOld ? existing.data.bio : null) ?? null;
+    let intro = clean(body.intro, 400) ?? (keepOld ? existing.data.intro : null) ?? null;
     if (!bio || !intro) {
       const words = await writeBio({
         name: user.name,
         xBio: user.bio,
         personas: story.personas.map((p) => p.name),
         lanes: story.lanes.map((l) => l.name),
-        topPosts: (story.made?.bangers ?? []).slice(0, 5).map((p) => p.text.slice(0, 280)),
+        topPosts: (story.made?.bangers ?? []).slice(0, 8).map((p) => ({
+          text: p.text.slice(0, 400),
+          views: p.metrics.views,
+          likes: p.metrics.likes,
+          reposts: p.metrics.reposts,
+        })),
       }).catch(() => null);
-      bio = bio ?? words?.bio ?? user.bio ?? '';
-      intro = intro ?? words?.intro ?? '';
+      bio = bio ?? words?.bio ?? existing?.data.bio ?? user.bio ?? '';
+      intro = intro ?? words?.intro ?? existing?.data.intro ?? '';
     }
 
     let theme: ThemeId;

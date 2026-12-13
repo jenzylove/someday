@@ -131,3 +131,15 @@ describe('code fallback', () => {
     expect(mergeRoast(['1', '2', '3', '4', '5', '6', '7'], ['b'])).toHaveLength(6);
   });
 });
+
+describe('bio check', async () => {
+  const { parseBio } = await import('./ai-parse');
+  const facts = { n0: 412, likes_0: 709 };
+  it('keeps specific bios and refuses clichés, dashes and invented numbers', () => {
+    expect(parseBio({ bio: 'I build Keel and post what 709 people liked.', intro: 'I shipped Keel. Next is Someday.' }, facts)).not.toBeNull();
+    expect(parseBio({ bio: 'Passionate builder.', intro: 'Hi. Bye.' }, facts)).toBeNull();
+    expect(parseBio({ bio: 'I build things — fast.', intro: 'Hi. Bye.' }, facts)).toBeNull();
+    expect(parseBio({ bio: 'I grew to 10,000 followers.', intro: 'Hi. Bye.' }, facts)).toBeNull();
+    expect(parseBio({ bio: 'Plain.', intro: 'Hi. Bye.' })).toEqual({ bio: 'Plain.', intro: 'Hi. Bye.' });
+  });
+});

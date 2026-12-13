@@ -2,6 +2,9 @@ import { preview, type PostPreview, type Story } from '../../src/core/story';
 import type { ThemeId } from '../../src/core/ai-parse';
 import type { Post } from '../../src/core/types';
 
+/** Bump when the bio writer improves, so pages with an older generated bio get a new one. */
+export const BIO_VERSION = 2;
+
 export interface PageData {
   year: number;
   handle: string;
@@ -9,6 +12,8 @@ export interface PageData {
   avatar: string | null;
   bio: string;
   intro: string;
+  /** Which bio writer made the words. Older generated bios are written again; edited ones are kept. */
+  bioVersion?: number;
   theme: ThemeId;
   personas: { name: string; emoji: string; saves: number }[];
   bangers: PostPreview[];
@@ -40,6 +45,7 @@ export function buildPageData(input: {
     avatar: story.user.avatar,
     bio: input.words.bio,
     intro: input.words.intro,
+    bioVersion: BIO_VERSION,
     theme: input.theme,
     personas: story.personas
       .filter((p) => !hidden.has(p.name))
