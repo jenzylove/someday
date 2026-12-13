@@ -282,7 +282,7 @@ function PersonaSlide({ story, index }: { story: Story; index: number }) {
           <MiniPost
             key={post.id}
             post={post}
-            clamp={2}
+            clamp={i === Math.min(3, p.proof.length) - 1 ? 2 : 1}
             className="dealt"
             style={at(850 + i * 150, { ['--x' as string]: DEAL[i].x, ['--y' as string]: DEAL[i].y, ['--r' as string]: DEAL[i].r })}
           />
