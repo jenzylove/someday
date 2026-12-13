@@ -98,9 +98,9 @@
     left: 36px;
   }
   .st-logo {
-    font-weight: 800;
+    font-weight: 800; font-stretch: 120%;
     font-size: 30px;
-    letter-spacing: -0.04em;
+    letter-spacing: -0.01em;
     color: var(--b);
   }
   .st-logo .ser {
@@ -380,22 +380,22 @@
   margin-left: auto;
 }
 .h {
-  font-family: var(--display);
-  font-weight: 800;
-  letter-spacing: -0.045em;
+  font-family: var(--display); font-stretch: 120%;
+  font-weight: 800; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 0.95;
   margin: 2.5cqw 0 0;
   font-size: 9cqw;
 }
 .h.sm {
   font-size: 5.4cqw;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 700; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 .h.md {
   font-size: 7.4cqw;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.01em;
 }
 .h.lg {
   font-size: 11cqw;
@@ -407,14 +407,14 @@
 .h.xxl {
   font-size: 23cqw;
   line-height: 0.84;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
 }
 .big {
-  font-family: var(--display);
-  font-weight: 800;
+  font-family: var(--display); font-stretch: 120%;
+  font-weight: 800; font-stretch: 120%;
   font-size: 34cqw;
   line-height: 0.82;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.01em;
   margin: 0;
   white-space: nowrap;
 }
@@ -422,7 +422,7 @@
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .h .ser,
 .big .ser {
@@ -626,7 +626,7 @@
 }
 .rn b {
   font-size: 5cqw;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -637,9 +637,9 @@
 }
 .runners em {
   font-style: normal;
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   font-size: 8cqw;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
 }
 
 /* -------------------------------------------------------------- persona */
@@ -736,16 +736,16 @@
 }
 .roast .now {
   font-size: 10cqw;
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   line-height: 0.98;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.01em;
 }
 .roast .now.last {
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
   font-size: 12cqw;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .dark .roast .now.last {
   color: var(--a);
@@ -760,7 +760,7 @@
 }
 .unit {
   font-size: 0.32em;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   animation: fade-up 0.6s var(--ease) 0.7s both;
 }
 .rcpt {
@@ -848,7 +848,7 @@
 }
 .stat b {
   font-size: 9cqw;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 .stat i {
@@ -894,7 +894,7 @@
 }
 .when b {
   font-size: 9cqw;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   line-height: 1;
   overflow: hidden;
 }
@@ -983,7 +983,7 @@
   grid-area: num;
   justify-self: end;
   font-size: 11cqw;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   line-height: 0.95;
 }
 .chg {
@@ -1018,14 +1018,14 @@
   gap: 1cqw;
   padding: 2.4cqw 0;
   border-bottom: 1px solid var(--rule);
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   font-size: 12cqw;
   line-height: 0.95;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
 }
 .lanes li.ser {
   font-size: 13.5cqw;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .lanes li:nth-child(1) .fit {
   color: var(--a);
@@ -1078,7 +1078,7 @@
   background: var(--soft);
   color: var(--fg);
   font: 700 max(15px, 4.6cqw) / 1 var(--display);
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   text-decoration: none;
   cursor: pointer;
   transition: transform 0.3s var(--spring);
@@ -1186,7 +1186,7 @@
     top: 50%;
     translate: -50% -50%;
     font: italic 400 min(46vw, 80vh) / 0.8 var(--serif);
-    letter-spacing: -0.04em;
+    letter-spacing: -0.01em;
     color: transparent;
     -webkit-text-stroke: 1.5px rgba(242, 238, 230, 0.09);
     white-space: nowrap;

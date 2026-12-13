@@ -19,7 +19,7 @@ a.post-card:hover {
   min-width: 0;
 }
 .pc-name {
-  font-weight: 700;
+  font-weight: 700; font-stretch: 120%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -53,6 +53,6 @@ a.post-card:hover {
 .avatar-letter {
   display: inline-grid;
   place-items: center;
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   color: var(--ink-2);
 }

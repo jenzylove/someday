@@ -11,12 +11,12 @@
 .bd-hero h1 {
   font-size: clamp(58px, 16vw, 150px);
   line-height: 0.84;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.01em;
   margin: 16px 0 26px;
 }
 .bd-hero h1 .serif {
   color: var(--lime);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   font-size: 1.08em;
 }
 .bd-people {
@@ -46,7 +46,7 @@
 .bd-sec h2 {
   font-size: clamp(36px, 9vw, 64px);
   line-height: 0.9;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
   margin: 0 0 20px;
 }
 .bd-list {
@@ -69,7 +69,7 @@
 }
 .bd-list li:first-child .bd-who b {
   font-size: clamp(26px, 6.6vw, 40px);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
 }
 .bd-list li:first-child .bd-n {
   color: var(--lime);
@@ -90,7 +90,7 @@
 }
 .bd-who b {
   font-size: 20px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -100,9 +100,9 @@
   font: 500 12px / 1.4 var(--mono);
 }
 .bd-n {
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   font-size: 20px;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   white-space: nowrap;
   position: relative;
   z-index: 1;

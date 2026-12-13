@@ -66,7 +66,7 @@
 .rd h1 {
   font-size: clamp(52px, 15vw, 96px);
   line-height: 0.86;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
   margin: 28px 0 28px;
   animation: rd-in 0.9s var(--ease) both;
 }
@@ -89,7 +89,7 @@
 .rd-live b {
   font-size: clamp(64px, 20vw, 120px);
   line-height: 0.9;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
   animation: rd-in 0.6s var(--spring) both;
 }
@@ -135,8 +135,8 @@
   padding: 10px 0;
   border-top: 1px solid rgba(242, 238, 230, 0.12);
   font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 700; font-stretch: 120%;
+  letter-spacing: -0.01em;
   animation: rd-in 0.6s var(--ease) both;
   animation-delay: calc(var(--i) * 90ms + 200ms);
   transition: color 0.4s, opacity 0.4s;
@@ -229,7 +229,7 @@
 .tile b {
   font-size: 52px;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
 }
 .tile span:last-child {
   color: var(--ink-2);

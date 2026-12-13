@@ -48,10 +48,10 @@
   transform: translateX(4px);
 }
 .sf-word {
-  font-weight: 800;
-  font-size: clamp(72px, 24vw, 360px);
+  font-weight: 800; font-stretch: 120%;
+  font-size: clamp(52px, 17vw, 300px);
   line-height: 0.8;
-  letter-spacing: -0.075em;
+  letter-spacing: -0.01em;
   text-align: center;
   margin: 72px 0 28px;
   color: var(--b);
@@ -59,7 +59,7 @@
 }
 .sf-word .serif {
   color: var(--lime);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   font-size: 1.08em;
 }
 .sf-small {

@@ -51,13 +51,13 @@
 .pf-h {
   font-size: clamp(44px, 12vw, 104px);
   line-height: 0.88;
-  letter-spacing: -0.06em;
-  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-weight: 800; font-stretch: 120%;
   margin: 0 0 40px;
 }
 .pf-h .serif {
   font-size: 1.08em;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   color: var(--a);
 }
 .theme-editorial .pf-h .serif,
@@ -125,8 +125,8 @@
 .pf-name {
   font-size: clamp(64px, 19vw, 220px);
   line-height: 0.84;
-  letter-spacing: -0.07em;
-  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-weight: 800; font-stretch: 120%;
   margin: 36px 0 28px;
   overflow-wrap: anywhere;
 }
@@ -135,7 +135,7 @@
   font-style: italic;
   font-size: clamp(28px, 7.4vw, 52px);
   line-height: 1.05;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   max-width: 900px;
   margin: 0 0 22px;
 }
@@ -186,8 +186,8 @@
 /* ------------------------------------------------------------ numbers */
 .pf-sentence {
   font-size: clamp(34px, 9vw, 84px);
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  font-weight: 800; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 1;
   margin: 0;
 }
@@ -196,7 +196,7 @@
 }
 .pf-sentence .num {
   font-size: 1.7em;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.01em;
   vertical-align: -0.12em;
   line-height: 0.9;
 }
@@ -211,7 +211,7 @@
 }
 .pf-sentence .serif {
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   font-size: 1.12em;
 }
 
@@ -244,8 +244,8 @@
 .pf-big,
 .pf-mid {
   display: block;
-  font-weight: 800;
-  letter-spacing: -0.06em;
+  font-weight: 800; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 0.9;
   margin: 18px 0 18px;
 }
@@ -259,7 +259,7 @@
 .pf-mid i {
   font-family: var(--serif);
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   font-size: 0.42em;
 }
 .pf-lead p,
@@ -319,13 +319,13 @@
   padding: 14px 0;
   border-bottom: 1px solid var(--rule);
   font-size: clamp(40px, 11vw, 104px);
-  font-weight: 800;
-  letter-spacing: -0.06em;
+  font-weight: 800; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 0.95;
 }
 .pf-lanes li.serif {
   font-weight: 400;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   font-size: clamp(44px, 12vw, 112px);
 }
 .pf-lanes li .ln {
@@ -367,7 +367,7 @@
 .pf-next b {
   font-size: clamp(30px, 8vw, 46px);
   line-height: 1;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 
 /* ------------------------------------------------------------- reading */
@@ -407,14 +407,14 @@
 }
 .pf-end {
   font-size: clamp(54px, 15vw, 160px);
-  font-weight: 800;
-  letter-spacing: -0.07em;
+  font-weight: 800; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 0.86;
   margin: 0 0 36px;
 }
 .pf-end .serif {
   font-weight: 400;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
   color: var(--a);
 }
 .theme-editorial .pf-end .serif,
@@ -474,7 +474,7 @@
 /* Bold: ink and lime, giant grotesk, the #1 post as a billboard */
 .theme-bold .pf-name {
   text-transform: uppercase;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
 }
 
 /* Editorial: bone and violet, a magazine. Serif name, centred head, single column of posts with big quotes */
@@ -488,15 +488,15 @@
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   font-size: clamp(72px, 21vw, 240px);
 }
 .theme-editorial .pf-bio {
   margin-inline: auto;
-  font-family: var(--display);
+  font-family: var(--display); font-stretch: 120%;
   font-style: normal;
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-weight: 700; font-stretch: 120%;
+  letter-spacing: -0.01em;
   font-size: clamp(24px, 6vw, 40px);
 }
 .theme-editorial .pf-intro {
@@ -525,7 +525,7 @@
 .theme-editorial .pf-lead .pf-big {
   font-family: var(--serif);
   font-weight: 400;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .theme-editorial .pf-lead .pf-big::after {
   content: '';
@@ -563,7 +563,7 @@
   font-style: italic;
   font-weight: 400;
   color: var(--a);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .theme-kinetic .pf-band {
   transform: rotate(3deg);
@@ -612,7 +612,7 @@
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.01em;
 }
 .theme-warm .pf-lead {
   border-radius: 48px;
@@ -644,7 +644,7 @@
   background-size: 48px 48px;
 }
 .theme-signal .pf-name {
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
 }
 .theme-signal .pf-bio {
   font-family: var(--mono);
@@ -751,7 +751,7 @@
   border: 0;
   border-radius: 999px;
   padding: 8px 14px 8px 30px;
-  font-weight: 700;
+  font-weight: 700; font-stretch: 120%;
   font-size: 14px;
   cursor: pointer;
   background: #222;
@@ -827,12 +827,12 @@
 .sheet h2 {
   margin: 0;
   font-size: 40px;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.01em;
 }
 .sheet label {
   display: grid;
   gap: 6px;
-  font-weight: 700;
+  font-weight: 700; font-stretch: 120%;
 }
 .sheet label span {
   font: 500 12px / 1 var(--mono);

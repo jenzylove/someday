@@ -25,7 +25,7 @@
 .cl-num b {
   font-size: clamp(72px, 22vw, 120px);
   line-height: 0.85;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.01em;
   animation: tick 0.5s var(--spring);
 }
 @keyframes tick {
@@ -155,8 +155,8 @@
 .cl-summary p {
   margin: 6px 0 0;
   font-size: 19px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-weight: 700; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 1.25;
 }
 .cl-date {
@@ -219,9 +219,9 @@
   transform: scale(0.94);
 }
 .act span {
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   font-size: 17px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
 }
 .act small {
   font: 500 10px / 1.25 var(--mono);
@@ -278,12 +278,12 @@
 .cleared h1 {
   font-size: clamp(80px, 26vw, 160px);
   line-height: 0.84;
-  letter-spacing: -0.07em;
+  letter-spacing: -0.01em;
   margin: 12px 0 20px;
 }
 .cleared h1 .serif {
   color: var(--lime);
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .cleared p {
   color: var(--ink-2);

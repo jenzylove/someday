@@ -23,7 +23,7 @@
   --bad: #ff6b6b;
   --line: rgba(242, 238, 230, 0.14);
 
-  --display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --display: 'Archivo', ui-sans-serif, system-ui, sans-serif;
   --serif: 'Instrument Serif', ui-serif, Georgia, serif;
   --mono: 'JetBrains Mono', ui-monospace, monospace;
 
@@ -68,6 +68,7 @@
 }
 
 html {
+  scroll-padding-top: 88px;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
 }
@@ -135,6 +136,7 @@ img {
 
 /* Buttons */
 .btn {
+  white-space: nowrap;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -145,7 +147,7 @@ img {
   border: 0;
   background: var(--ink);
   color: var(--paper);
-  font-weight: 700;
+  font-weight: 700; font-stretch: 108%;
   font-size: 17px;
   text-decoration: none;
   cursor: pointer;
@@ -196,9 +198,9 @@ img {
   text-align: center;
 }
 .page-note h1 {
-  font-family: var(--display);
-  font-weight: 800;
-  letter-spacing: -0.05em;
+  font-family: var(--display); font-stretch: 120%;
+  font-weight: 800; font-stretch: 120%;
+  letter-spacing: -0.01em;
   font-size: clamp(48px, 13vw, 96px);
   line-height: 0.9;
   margin: 0 0 16px;
@@ -260,7 +262,7 @@ img {
   max-width: 1160px;
   margin: 0 auto;
   padding: 12vh 20px 80px;
-  font-family: var(--display);
+  font-family: var(--display); font-stretch: 120%;
 }
 .nf-main > .shape {
   position: absolute;
@@ -274,16 +276,16 @@ img {
   display: inline-block;
 }
 .nf-main h1 {
-  font-family: var(--display);
-  font-weight: 800;
+  font-family: var(--display); font-stretch: 120%;
+  font-weight: 800; font-stretch: 120%;
   font-size: clamp(110px, 34vw, 300px);
   line-height: 0.8;
-  letter-spacing: -0.08em;
+  letter-spacing: -0.01em;
   margin: 18px 0 28px;
 }
 .nf-main h1 .serif {
   color: var(--pink);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
 }
 .nf-copy {
   font-size: 20px;
