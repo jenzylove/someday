@@ -51,7 +51,7 @@ describe('story builder', () => {
 
   it('marks small piles and keeps the slide order', () => {
     expect(story.smallPile).toBe(true);
-    expect(slides(story).map((s) => s.kind)).toEqual(['count', 'month', 'accounts', 'debt', 'turn', 'share']);
+    expect(slides(story).map((s) => s.kind)).toEqual(['count', 'month', 'accounts', 'forgotten', 'debt', 'turn', 'year', 'banger', 'share']);
   });
 
   it('skips the turn when own posts could not be read', () => {

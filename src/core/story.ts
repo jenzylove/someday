@@ -86,6 +86,45 @@ export interface StoryInput {
   lanes: Lane[];
   roast: string[];
   links: LinkTally;
+  /** Saves still in the pile (not swiped away). Defaults to `saves`. */
+  pile?: Post[];
+  /** Which years of own posts were read, with months that hit the read limit. Missing year = not read. */
+  ownYears?: Record<number, { cappedMonths: number[] }> | null;
+  /** The time of the read. Defaults to now. */
+  now?: Date;
+}
+
+export const FORGOTTEN_AFTER_DAYS = 90;
+
+/** Saves in the pile whose post is at least 90 days old, oldest first. */
+export function forgottenSaves(pile: Post[], now: Date, n = 3): Post[] {
+  const cutoff = now.getTime() - FORGOTTEN_AFTER_DAYS * 86_400_000;
+  return pile
+    .filter((p) => {
+      const t = new Date(p.createdAt).getTime();
+      return t > 0 && t <= cutoff;
+    })
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .slice(0, n);
+}
+
+/** The most engaging post, or null. */
+export function bestPost(posts: Post[]): Post | null {
+  return posts.length ? [...posts].sort((a, b) => engagement(b) - engagement(a) || (b.metrics.views ?? 0) - (a.metrics.views ?? 0))[0] : null;
+}
+
+/** Totals for one year of own posts. */
+export function yearTotals(posts: Post[], year: number, cappedMonths: number[]): NonNullable<Story['lastYear']> {
+  const best = bestPost(posts);
+  return {
+    year,
+    posts: posts.length,
+    views: posts.reduce((s, p) => s + (p.metrics.views ?? 0), 0),
+    likes: posts.reduce((s, p) => s + p.metrics.likes, 0),
+    best: best ? preview(best) : null,
+    months: byMonth(posts),
+    cappedMonths: [...cappedMonths].sort((a, b) => a - b),
+  };
 }
 
 function proof(ids: string[], pool: Post[], n: number): PostPreview[] {
@@ -103,6 +142,9 @@ export function buildStory(input: StoryInput): Story {
     if (!had || (!had.authorName && p.authorName)) authorInfo.set(key, p);
   }
   const own = input.ownPosts ? inYear(input.ownPosts, YEAR) : null;
+  const now = input.now ?? new Date();
+  const lastYearRead = input.ownPosts && input.ownYears?.[YEAR - 1];
+  const ownBest = own ? bestPost(own) : null;
 
   return {
     year: YEAR,
@@ -132,11 +174,24 @@ export function buildStory(input: StoryInput): Story {
           postsWithViews: own.filter((p) => p.metrics.views !== null).length,
           likes: own.reduce((s, p) => s + p.metrics.likes, 0),
           busiestMonth: busiestMonth(own),
-          best: own.length ? preview([...own].sort((a, b) => engagement(b) - engagement(a))[0]) : null,
+          best: ownBest ? preview(ownBest) : null,
           bangers: bangers(own, 6).map(preview),
         }
       : null,
     lanes: own ? input.lanes.map((l) => ({ ...l, proof: proof(l.postIds, own, 2) })) : [],
+    forgotten: forgottenSaves(input.pile ?? input.saves, now, 3).map(preview),
+    timeline: own
+      ? [...own]
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+          .map((p) => ({ t: p.createdAt, views: p.metrics.views, likes: p.metrics.likes }))
+      : [],
+    madeMonths: own
+      ? { months: byMonth(own), cappedMonths: [...(input.ownYears?.[YEAR]?.cappedMonths ?? [])].sort((a, b) => a - b) }
+      : undefined,
+    lastYear:
+      lastYearRead && input.ownPosts
+        ? yearTotals(inYear(input.ownPosts, YEAR - 1), YEAR - 1, lastYearRead.cappedMonths)
+        : null,
   };
 }
 
@@ -166,9 +221,17 @@ export function slides(story: Story): Slide[] {
   if (story.saves.busiestMonth && story.saves.busiestMonth.count > 0) out.push({ kind: 'month' });
   if (story.saves.topAuthors.length > 0) out.push({ kind: 'accounts' });
   story.personas.forEach((_, index) => out.push({ kind: 'persona', index }));
+  if (story.forgotten && story.forgotten.length > 0) out.push({ kind: 'forgotten' });
   if (story.roast.length > 0) out.push({ kind: 'roast' });
   if (story.reading.minutes > 0 || story.links.total > 0) out.push({ kind: 'debt' });
-  if (story.made && story.made.posts > 0) out.push({ kind: 'turn' });
+  const made = story.made && story.made.posts > 0 ? story.made : null;
+  if (made) {
+    out.push({ kind: 'turn' });
+    if (story.madeMonths && story.madeMonths.months.some((m) => m.count > 0)) out.push({ kind: 'year' });
+    if (made.best) out.push({ kind: 'banger' });
+    const ly = story.lastYear;
+    if (ly && (ly.posts > 0 || ly.views > 0 || ly.likes > 0)) out.push({ kind: 'versus' });
+  }
   if (story.lanes.length > 0) out.push({ kind: 'lanes' });
   out.push({ kind: 'share' });
   return out;
