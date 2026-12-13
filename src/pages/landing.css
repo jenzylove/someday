@@ -56,16 +56,16 @@
   z-index: 1;
 }
 .hero h1 {
-  font-size: clamp(52px, 14vw, 108px);
+  font-size: clamp(40px, 11vw, 100px);
   line-height: 0.86;
-  letter-spacing: -0.065em;
-  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-weight: 800; font-stretch: 120%;
   margin: 18px 0 24px;
 }
 .hero h1 .serif {
   color: var(--lime);
   font-size: 1.1em;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .lede {
   font-size: clamp(18px, 4.6vw, 21px);
@@ -162,6 +162,7 @@
 
 /* ------------------------------------------------------------- sections */
 .sec {
+  scroll-margin-top: 88px;
   position: relative;
   padding: 96px 20px;
 }
@@ -174,15 +175,15 @@
   margin-bottom: 48px;
 }
 .sec h2 {
-  font-size: clamp(46px, 12.5vw, 112px);
+  font-size: clamp(38px, 10vw, 104px);
   line-height: 0.88;
-  letter-spacing: -0.06em;
-  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-weight: 800; font-stretch: 120%;
   margin: 14px 0 0;
 }
 .sec h2 .serif {
   font-size: 1.08em;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }
 .sec-lede {
   font-size: 19px;
@@ -237,7 +238,7 @@
 }
 .shows b {
   font-size: clamp(28px, 7.4vw, 40px);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.01em;
   line-height: 1;
 }
 .shows p {
@@ -251,71 +252,90 @@
   }
 }
 
-/* 02 how: the pipe */
+/* 02 how: one line running down the page */
 .flow {
-  display: grid;
-  gap: 10px;
+  --p: 0;
+  list-style: none;
+  padding: 0;
+  margin: 0 auto;
   position: relative;
-}
-.node {
-  position: relative;
   display: grid;
-  grid-template-columns: 34px 1fr;
-  gap: 2px 12px;
-  padding: 18px 22px;
-  border-radius: 22px;
-  border: 1.5px solid var(--line);
+  gap: clamp(44px, 9vw, 84px);
+  padding-left: 48px;
 }
-.node + .node::before {
-  content: '';
+.flow-line {
   position: absolute;
-  left: 38px;
-  top: -12px;
-  height: 12px;
-  border-left: 2px dashed var(--ink-3);
+  left: 11px;
+  top: 14px;
+  bottom: 14px;
+  width: 2px;
+  background: var(--line);
+  border-radius: 2px;
 }
-.node .mono {
-  grid-row: span 2;
-  color: var(--ink-3);
-  padding-top: 6px;
+.flow-line i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(var(--blue), var(--lime));
+  transform-origin: top;
+  transform: scaleY(var(--p));
+  border-radius: 2px;
+  will-change: transform;
 }
-.node b {
-  font-size: clamp(24px, 6vw, 30px);
-  letter-spacing: -0.03em;
+.fstep {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  opacity: 0.22;
+  transform: translateY(18px);
+  transition: opacity 0.7s var(--ease), transform 0.7s var(--ease);
 }
-.node small {
+.fstep.lit {
+  opacity: 1;
+  transform: none;
+}
+.fdot {
+  position: absolute;
+  left: -48px;
+  top: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink-3);
+  transition: background 0.5s var(--ease), border-color 0.5s var(--ease), transform 0.6s var(--spring), box-shadow 0.6s var(--ease);
+}
+.fstep.lit .fdot {
+  background: var(--c, var(--blue));
+  border-color: var(--c, var(--blue));
+  transform: scale(1.12);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--c, var(--blue)) 22%, transparent);
+}
+.fstep:nth-child(2) { --c: var(--lime); }
+.fstep:nth-child(3) { --c: var(--blue); }
+.fstep:nth-child(4) { --c: var(--pink); }
+.fstep:nth-child(5) { --c: var(--lime); }
+.fstep:nth-child(6) { --c: var(--blue); }
+.fn {
+  color: var(--c, var(--blue));
+}
+.fstep b {
+  font-size: clamp(26px, 6.4vw, 54px);
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.fstep small {
   font: 500 12px / 1.4 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.06em;
   color: var(--ink-3);
 }
-.node.you {
-  background: var(--b);
-  color: var(--k);
-}
-.node.you .mono {
-  color: rgba(13, 13, 13, 0.5);
-}
-.node.code {
-  border-color: var(--blue);
-}
-.node.ai {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: var(--k);
-}
-.node.ai small,
-.node.ai .mono {
-  color: rgba(13, 13, 13, 0.65);
-}
-.node.db {
-  background: var(--lime);
-  border-color: var(--lime);
-  color: var(--k);
-}
-.node.db small,
-.node.db .mono {
-  color: rgba(13, 13, 13, 0.6);
+@media (prefers-reduced-motion: reduce) {
+  .fstep {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 .steps {
   display: grid;
@@ -341,27 +361,6 @@
   color: var(--ink-2);
 }
 @media (min-width: 900px) {
-  .flow {
-    grid-template-columns: repeat(5, 1fr);
-    align-items: stretch;
-  }
-  .node {
-    grid-template-columns: 1fr;
-    align-content: start;
-    min-height: 220px;
-  }
-  .node .mono {
-    grid-row: auto;
-    padding: 0 0 40px;
-  }
-  .node + .node::before {
-    left: -12px;
-    top: 50%;
-    width: 12px;
-    height: 0;
-    border-left: 0;
-    border-top: 2px dashed var(--ink-3);
-  }
   .steps {
     grid-template-columns: repeat(3, 1fr);
   }
@@ -422,9 +421,9 @@
 }
 .pfd-name {
   font-size: clamp(56px, 16vw, 120px);
-  font-weight: 800;
+  font-weight: 800; font-stretch: 120%;
   line-height: 0.86;
-  letter-spacing: -0.065em;
+  letter-spacing: -0.01em;
   margin: 24px 0 14px;
 }
 .pfd-bio {
@@ -437,14 +436,14 @@
 }
 .pfd-nums {
   font-size: clamp(22px, 5.8vw, 34px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 700; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 1.25;
   margin: 0 0 24px;
 }
 .pfd-nums b {
   font-size: 1.9em;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.01em;
   vertical-align: -0.12em;
 }
 .pfd-nums .acc {
@@ -536,7 +535,7 @@
 .nl b {
   font-size: clamp(36px, 10vw, 72px);
   line-height: 0.9;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.01em;
 }
 .nl > div:nth-child(1) b {
   background: var(--lime);
@@ -573,8 +572,8 @@
   gap: 18px;
   padding: 22px 0;
   font-size: clamp(22px, 5.6vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
+  font-weight: 700; font-stretch: 120%;
+  letter-spacing: -0.01em;
   line-height: 1.1;
 }
 .faq summary::-webkit-details-marker {
@@ -628,11 +627,11 @@
 .closing h2 {
   font-size: clamp(64px, 18vw, 200px);
   line-height: 0.84;
-  letter-spacing: -0.07em;
-  font-weight: 800;
+  letter-spacing: -0.01em;
+  font-weight: 800; font-stretch: 120%;
   margin-bottom: 40px;
 }
 .closing h2 .serif {
   font-size: 1.08em;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.01em;
 }

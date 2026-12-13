@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
@@ -16,36 +16,81 @@ const NOTES: Record<string, string> = {
 
 const FAQ = [
   {
-    q: 'Does it cost anything?',
-    a: 'No. Someday is free. We pay X and the AI for every read, so there is a daily cap. If you see "full for today", come back tomorrow.',
+    q: 'What will it show me about my year?',
+    a: 'Your saved posts played back as a story: who you tried to become, what you never read, and then your own year in posts, views and likes.',
   },
   {
-    q: 'Do you know when I saved something?',
-    a: 'No. X tells us when a post was written, not when you saved it, so we never claim a save date.',
+    q: 'Will it post anything or change my account?',
+    a: 'It never posts for you. The only change it can make is removing a bookmark, and only when you tap Let go.',
   },
   {
-    q: 'Who decides the numbers?',
-    a: 'Code. Every count, every best post and every dead link is worked out by code from what X returns. The AI only writes words, and every persona has to point at real posts you saved.',
+    q: 'Can it see my DMs or my password?',
+    a: 'No. You sign in on X itself, and we only ask to read your bookmarks and your own posts.',
   },
   {
-    q: 'What does Let go do?',
-    a: 'It removes that bookmark from your X account. Got it and Keep for 2027 only change things inside Someday.',
+    q: 'Do I get a page I can share?',
+    a: 'Yes. Your best posts become a page at /u/yourhandle, and you can put a copy on your own Netlify site.',
+  },
+  {
+    q: 'How long does it take?',
+    a: 'About a minute for most piles. You watch each step as it happens.',
   },
   {
     q: 'Can I delete everything?',
-    a: 'Yes. One button on your story removes your account, your pile, your story and your page from our database.',
+    a: 'Yes. One button in the app removes your story, your pile and your page from Someday. Your X account is untouched.',
   },
   {
-    q: 'Why only my last saves?',
-    a: 'X hands bookmarks back newest first and each read costs money, so we read your most recent ones and say exactly how many on the first card.',
+    q: 'Is it free?',
+    a: 'Yes.',
   },
 ];
+
+/** Draws the vertical line down the page as you scroll and lights each step when the line reaches it. */
+function useFlowLine(ref: React.RefObject<HTMLOListElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const steps = Array.from(el.querySelectorAll<HTMLElement>('.fstep'));
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.style.setProperty('--p', '1');
+      steps.forEach((s) => s.classList.add('lit'));
+      return;
+    }
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const r = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const mark = vh * 0.62;
+      const p = Math.max(0, Math.min(1, (mark - r.top) / r.height));
+      el.style.setProperty('--p', p.toFixed(4));
+      const lineY = r.top + r.height * p;
+      steps.forEach((s) => {
+        const dot = s.getBoundingClientRect().top + 14;
+        s.classList.toggle('lit', lineY >= dot);
+      });
+    };
+    const on = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', on, { passive: true });
+    window.addEventListener('resize', on);
+    return () => {
+      window.removeEventListener('scroll', on);
+      window.removeEventListener('resize', on);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [ref]);
+}
 
 export function Landing() {
   const [params] = useSearchParams();
   const [me, setMe] = useState<Me | null>(null);
   const [toast, showToast] = useToast();
   const ref = useReveal<HTMLDivElement>();
+  const flowRef = useRef<HTMLOListElement>(null);
+  useFlowLine(flowRef);
 
   useEffect(() => {
     get<Me>('/api/me').then(setMe, () => setMe({ user: null }));
@@ -137,19 +182,19 @@ export function Landing() {
             </Line>
           </h2>
         </div>
-        <div
-          className="flow"
-          role="img"
-          aria-label="You sign in with X. Functions read your bookmarks and posts. Code counts everything. The AI Gateway writes the words. Netlify Database keeps your pile, story and page."
-        >
+        <ol className="flow" ref={flowRef} style={{ ['--p' as string]: 0 }}>
+          <span className="flow-line" aria-hidden="true">
+            <i />
+          </span>
           {FLOW.map(([t, d, cls], n) => (
-            <div key={t} className={`node ${cls} reveal`} style={{ transitionDelay: `${n * 90}ms` }}>
-              <span className="mono">{String(n + 1).padStart(2, '0')}</span>
+            <li key={t} className={`fstep ${cls}`} data-i={n}>
+              <span className="fdot" aria-hidden="true" />
+              <span className="mono fn">{String(n + 1).padStart(2, '0')}</span>
               <b>{t}</b>
               {d && <small>{d}</small>}
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
         <div className="steps">
           {STEPS.map(([n, t], k) => (
             <div key={n} className="reveal" style={{ transitionDelay: `${k * 90}ms` }}>
@@ -265,7 +310,7 @@ export function Landing() {
         </div>
         <div className="faq">
           {FAQ.map((f) => (
-            <details key={f.q} className="reveal">
+            <details key={f.q} className="reveal" open={f.q === FAQ[0].q ? true : undefined}>
               <summary>
                 {f.q}
                 <i aria-hidden="true" />
