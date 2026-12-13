@@ -1,5 +1,5 @@
 import type { Lane, Persona, Post } from './types';
-import { usesOnlyFacts, type Facts } from './roast';
+import { cleanRoastLine, type Facts, type Words } from './roast';
 
 /** Pull the first JSON object or array out of a model reply, or null. */
 export function parseJson(text: string): unknown {
@@ -68,12 +68,14 @@ export function parseLanes(raw: unknown, posts: Post[], max = 4): Lane[] {
   return out.sort((a, b) => b.postIds.length - a.postIds.length);
 }
 
-/** Roast lines that only use the given numbers, short enough for a card. */
-export function parseRoast(raw: unknown, facts: Facts): string[] {
-  return arr(raw, 'lines')
-    .map((l) => short(l, 140))
-    .filter((l): l is string => !!l && usesOnlyFacts(l, facts))
-    .slice(0, 3);
+/** Roast lines that only use the given numbers, short enough for a card. Bad lines are dropped one by one. */
+export function parseRoast(raw: unknown, facts: Facts, words: Words = {}, max = 6): string[] {
+  const out: string[] = [];
+  for (const l of arr(raw, 'lines')) {
+    const line = cleanRoastLine(l, facts, words);
+    if (line && !out.includes(line)) out.push(line);
+  }
+  return out.slice(0, max);
 }
 
 export function parseSummary(raw: unknown): string | null {
