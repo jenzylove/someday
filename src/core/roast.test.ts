@@ -167,3 +167,10 @@ describe('no made up outcomes or content labels', () => {
     expect(goodPersonaName('a hackathon hunter')).toBe(false);
   });
 });
+
+describe('opening note', () => {
+  it('drops an opening note that talks about saving', () => {
+    expect(cleanNotes({ become: 'You spent the year saving hackathon prizes and AI films.' }, {})).toEqual({});
+    expect(cleanNotes({ become: 'A builder by day and a filmmaker by night.' }, {})).toEqual({ become: 'A builder by day and a filmmaker by night.' });
+  });
+});

@@ -160,7 +160,8 @@ export function cleanNotes(raw: unknown, facts: Facts, words: Words = {}): Notes
   const out: Notes = {};
   for (const k of NOTE_KEYS) {
     const line = cleanRoastLine(o[k], facts, words);
-    if (line) out[k] = line;
+    // The opening line is about who they were becoming; talk of saving there reads as if they collected the thing itself.
+    if (line && !(k === 'become' && /\bsav(e|ed|es|ing)\b|bookmark/i.test(line))) out[k] = line;
   }
   return out;
 }

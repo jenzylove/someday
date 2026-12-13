@@ -103,7 +103,7 @@ Write two things.
 A) "lines": 6 roast one liners for the verdict slide. Each one is a contrast between two real things (what they saved vs what they made, who they study vs what they post, this year vs last year, the dream vs the receipts) and names something concrete from the material.
 
 B) "notes": one line per slide, shown right after that slide's number, in second person, so the story alternates: number, then you showing you know them.
-  become: what their saves say they were trying to become this year, naming what the saves were actually about. Warm with a wink.
+  become: speak to the person they were becoming (the personas), like a friend who noticed. Name the identities and what that person does, never the act of saving or bookmarking. Example shape: "A builder by day and a filmmaker by night. 2026 was busy." Warm with a wink.
   count: a reaction to how many posts they saved, tied to what most of those saves are about.
   accounts: about top_author and why they keep saving them.
   forgotten: about the oldest save still waiting, naming what it was about.
@@ -120,6 +120,7 @@ Rules for every line:
 3. Topics, project names and accounts may come from "material" and "words". Never invent events, wins or names that are not in the material.
 4. Never mentions looks, identity, money, health. Teasing, never cruel. Never claims what they read, opened or when they saved something. Never claim how anything turned out for them (won, lost, still waiting, no luck, still hunting, failed, not yet) unless their own posts in material say it; you do not know their results.
 5. Plain words. No hyphens or dashes as punctuation, no hashtags, no emoji.
+6. When you mention saves, say "posts about X" or "saves on X", never "saving X" or "you saved X" with a topic: "saving hackathon prizes" reads as if they collected prizes. Only the posts were saved, never the thing itself.
 
 How to read the facts: own_posts is posts they wrote this year, own_posts_last_year the same for last year. A fact ending in _is_a_minimum set to 1 means the real number is higher, so say "at least" or avoid it. saves_per_own_post 9 means 9 saves for every post they wrote. oldest_forgotten_save_months is how old the oldest post still in their pile is.
 
