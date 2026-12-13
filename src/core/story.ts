@@ -70,6 +70,8 @@ export interface Story {
   /** Own posts per month this year, and the months where we hit the per month read limit (show "50+"). */
   madeMonths?: { months: MonthCount[]; cappedMonths: number[]; /** months we could not read at all: show them as unknown, not 0 */ missingMonths?: number[] };
   /** Same numbers for last year, for the "you vs 2025" slide. Null when last year could not be read. */
+  /** Where this year's own posts came from. Only an X timeline read can be grown with newer posts later. */
+  ownRead?: { source: 'x' | 'apify'; year: number; at: string };
   lastYear?: {
     year: number;
     posts: number;

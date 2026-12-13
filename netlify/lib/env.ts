@@ -35,6 +35,9 @@ export const env = {
   get maxOwnPosts() {
     return Math.min(num('MAX_OWN_POSTS', 1200), 3200);
   },
+  get maxOwnPostsOthers() {
+    return Math.min(num('MAX_OWN_POSTS_OTHERS', 400), 3200);
+  },
   get maxBookmarks() {
     return Math.min(num('MAX_BOOKMARKS', 200), 800);
   },

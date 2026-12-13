@@ -131,10 +131,18 @@ export async function readBookmarks(
   return { posts: out.slice(0, max), reachedKnown: false };
 }
 
+/** Most own posts read for this year: more for the app owner, fewer for everyone else to keep reads cheap. */
+export function ownPostsCap(handle: string): number {
+  return isAppOwner(handle) ? env.maxOwnPosts : env.maxOwnPostsOthers;
+}
+
+function isAppOwner(handle: string): boolean {
+  return handle.toLowerCase() === (process.env.APP_OWNER_HANDLE || 'Dollar782').toLowerCase();
+}
+
 /** Price per own post read. X charges less when the reader owns the developer app (APP_OWNER_HANDLE). */
 export function ownReadPrice(handle: string): number {
-  const owner = (process.env.APP_OWNER_HANDLE || 'Dollar782').toLowerCase();
-  return handle.toLowerCase() === owner ? env.prices.xOwnerReadPerPost : env.prices.xReadPerPost;
+  return isAppOwner(handle) ? env.prices.xOwnerReadPerPost : env.prices.xReadPerPost;
 }
 
 /**
@@ -143,7 +151,15 @@ export function ownReadPrice(handle: string): number {
  */
 export async function readOwnPostsFromX(
   userId: string,
-  opts: { start: string; end?: string; max: number; price: number; onPage?: (readSoFar: number) => Promise<void> | void },
+  opts: {
+    start: string;
+    end?: string;
+    /** Only posts newer than this id (an incremental read). */
+    sinceId?: string;
+    max: number;
+    price: number;
+    onPage?: (readSoFar: number) => Promise<void> | void;
+  },
 ): Promise<Post[]> {
   const out: Post[] = [];
   const seen = new Set<string>();
@@ -152,7 +168,9 @@ export async function readOwnPostsFromX(
     const size = Math.min(100, Math.max(5, opts.max - out.length)); // X wants 5 to 100
     await guard(size * opts.price);
     const token = await accessTokenFor(userId);
-    const range = `start_time=${opts.start}${opts.end ? `&end_time=${opts.end}` : ''}`;
+    const range = opts.sinceId
+      ? `since_id=${encodeURIComponent(opts.sinceId)}`
+      : `start_time=${opts.start}${opts.end ? `&end_time=${opts.end}` : ''}`;
     const page = await get<XPage>(
       `/users/${userId}/tweets?max_results=${size}&${range}&exclude=replies,retweets&${POST_FIELDS}${next ? `&pagination_token=${next}` : ''}`,
       token,
@@ -168,6 +186,18 @@ export async function readOwnPostsFromX(
     next = page.meta?.next_token;
   } while (next && out.length < opts.max);
   return out.slice(0, opts.max);
+}
+
+/** Fresh copies of up to 100 posts by id (for current metrics). Posts X no longer returns are left out. */
+export async function readPostsById(userId: string, ids: string[], price: number): Promise<Post[]> {
+  if (ids.length === 0) return [];
+  const list = ids.slice(0, 100);
+  await guard(list.length * price);
+  const token = await accessTokenFor(userId);
+  const page = await get<XPage>(`/tweets?ids=${list.map(encodeURIComponent).join(',')}&${POST_FIELDS}`, token);
+  const posts = fromXPage(page);
+  await record('x_read', posts.length * price);
+  return posts;
 }
 
 /** Remove a bookmark on X. True only when X confirms it is gone. */

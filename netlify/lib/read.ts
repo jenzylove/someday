@@ -2,7 +2,7 @@ import { coverage, type OwnRead } from '../../src/core/apify';
 import { fallbackRoast, mergeRoast, monthsBetween, roastFacts } from '../../src/core/roast';
 import { tallyLinks } from '../../src/core/links';
 import { inYear, validatePersonas } from '../../src/core/stats';
-import { buildStory, MIN_PILE_FOR_PERSONAS, YEAR } from '../../src/core/story';
+import { biggest, buildStory, MIN_PILE_FOR_PERSONAS, YEAR, type Story } from '../../src/core/story';
 import type { Post } from '../../src/core/types';
 import { findLanes, findPersonas, writeRoast } from './ai';
 import { readOwnPostsFromApify } from './apify-api';
@@ -11,40 +11,82 @@ import { messages } from './http';
 import { checkLinks } from './link-check';
 import { BudgetError } from './spend';
 import * as store from './store';
-import { ownReadPrice, readBookmarks, readOwnPostsFromX, XError } from './x-api';
+import { ownPostsCap, ownReadPrice, readBookmarks, readOwnPostsFromX, readPostsById, XError } from './x-api';
 
-const LAST_YEAR_X_CAP = 600;
-const OWN_POSTS_BUDGET_USD = 4; // most one read may spend on own posts at the X rate
+const REFRESH_TOP = 20; // own posts whose metrics are read again on an incremental read
+
+interface OwnResult extends OwnRead {
+  /** Last year's totals kept from the stored story, so 2025 is never paid for twice. */
+  lastYear?: Story['lastYear'];
+  incremental: boolean;
+  source: 'x' | 'apify';
+}
 
 /**
  * The user's own posts.
- * This year: the official X timeline first (complete and exact), Apify month by month if X fails.
- * Last year: Apify month by month as a best effort; when it reads under half the months, the X timeline
- * too if it still fits the per read budget. Null if nothing could be read for this year.
+ * This year: the official X timeline. The first read takes the whole year (up to the cap); later reads only
+ * ask for posts newer than the newest one stored, merge, and read fresh metrics for the top 20 posts.
+ * Apify month by month is the fallback if X fails. Last year: Apify only, best effort, and only when no
+ * last year result is stored yet. Null if nothing could be read for this year.
  */
-async function ownPosts(userId: string, handle: string, onRead: (readSoFar: number) => void): Promise<OwnRead | null> {
+async function ownPosts(
+  userId: string,
+  handle: string,
+  prior: { story: Story | null; own: Post[] },
+  onRead: (readSoFar: number) => void,
+): Promise<OwnResult | null> {
   const price = ownReadPrice(handle);
+  const max = ownPostsCap(handle);
   const now = new Date();
   const years: OwnRead['years'] = {};
-  const posts: Post[] = [];
+  let posts: Post[] = [];
+  let incremental = false;
+  let source: 'x' | 'apify' = 'x';
   const rethrowBudget = (err: unknown, where: string) => {
     if (err instanceof BudgetError) throw err;
     console.error(where, err);
   };
 
-  let spent = 0;
+  const stored = prior.own.filter((p) => new Date(p.createdAt).getUTCFullYear() === YEAR);
+  const canGrow = prior.story?.ownRead?.source === 'x' && prior.story.ownRead.year === YEAR;
   try {
-    const max = env.maxOwnPosts;
-    const mine = await readOwnPostsFromX(userId, { start: `${YEAR}-01-01T00:00:00Z`, max, price, onPage: onRead });
-    spent += mine.length * price;
-    posts.push(...mine);
-    years[YEAR] = coverage(mine, YEAR, mine.length >= max, now);
+    if (canGrow) {
+      const newest = stored[0]?.id; // loadOwnPosts returns newest first
+      const fresh = await readOwnPostsFromX(userId, {
+        start: `${YEAR}-01-01T00:00:00Z`,
+        sinceId: newest,
+        max,
+        price,
+        onPage: (n) => onRead(stored.length + n),
+      });
+      if (fresh.length >= max) {
+        // So many new posts that there may be a gap: treat it as a fresh full read.
+        posts = fresh;
+        years[YEAR] = coverage(fresh, YEAR, true, now);
+      } else {
+        incremental = true;
+        posts = mergeOwn(fresh, stored);
+        const before = prior.story?.madeMonths;
+        years[YEAR] = { cappedMonths: before?.cappedMonths ?? [], missingMonths: before?.missingMonths ?? [] };
+        try {
+          const top = biggest(posts).slice(0, REFRESH_TOP).map((p) => p.id);
+          const updated = new Map((await readPostsById(userId, top, price)).map((p) => [p.id, p]));
+          posts = posts.map((p) => (updated.has(p.id) ? { ...p, metrics: updated.get(p.id)!.metrics } : p));
+        } catch (err) {
+          rethrowBudget(err, 'own posts metrics');
+        }
+      }
+    } else {
+      posts = await readOwnPostsFromX(userId, { start: `${YEAR}-01-01T00:00:00Z`, max, price, onPage: onRead });
+      years[YEAR] = coverage(posts, YEAR, posts.length >= max, now);
+    }
   } catch (err) {
     rethrowBudget(err, 'own posts x');
     try {
       const fromApify = await readOwnPostsFromApify(handle, [YEAR], now);
       if (fromApify?.years[YEAR]) {
-        posts.push(...fromApify.posts);
+        source = 'apify';
+        posts = fromApify.posts;
         years[YEAR] = fromApify.years[YEAR];
       }
     } catch (err2) {
@@ -53,37 +95,30 @@ async function ownPosts(userId: string, handle: string, onRead: (readSoFar: numb
   }
   if (!years[YEAR]) return null;
 
+  // Last year: keep a stored result; otherwise Apify, best effort.
+  const kept = prior.story?.lastYear;
+  if (kept && kept.year === YEAR - 1) {
+    return { posts, years, lastYear: kept, incremental, source };
+  }
   try {
     const last = await readOwnPostsFromApify(handle, [YEAR - 1], now);
     const got = last?.years[YEAR - 1];
-    if (last && got && 12 - got.missingMonths.length >= 6) {
-      posts.push(...last.posts);
+    if (last && got) {
+      posts = mergeOwn(posts, last.posts);
       years[YEAR - 1] = got;
-    } else {
-      const cap = Math.min(LAST_YEAR_X_CAP, Math.floor((OWN_POSTS_BUDGET_USD - spent) / price));
-      if (cap >= 50) {
-        const before = await readOwnPostsFromX(userId, {
-          start: `${YEAR - 1}-01-01T00:00:00Z`,
-          end: `${YEAR}-01-01T00:00:00Z`,
-          max: cap,
-          price,
-        });
-        posts.push(...before);
-        years[YEAR - 1] = coverage(before, YEAR - 1, before.length >= cap, now);
-      } else if (last && got) {
-        // Not enough room for X: keep what Apify read, with its missing months marked.
-        posts.push(...last.posts);
-        years[YEAR - 1] = got;
-      }
     }
   } catch (err) {
     rethrowBudget(err, 'own posts last year');
   }
+  return { posts, years, incremental, source };
+}
 
+/** Both lists merged, newer copies first, no repeats, newest post first. */
+function mergeOwn(newer: Post[], older: Post[]): Post[] {
   const seen = new Set<string>();
-  const unique = posts.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)));
-  unique.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  return { posts: unique, years };
+  return [...newer, ...older]
+    .filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true)))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
 /**
@@ -101,7 +136,8 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
     // Start the slow public read first so it runs while bookmarks load. Once the app is waiting on it,
     // each finished month moves the progress bar (and keeps the run marked as alive).
     let ownSoFar = 0;
-    const ownPromise = ownPosts(userId, user.handle, (n) => {
+    const prior = { story: await store.getStory(userId), own: await store.loadOwnPosts(userId) };
+    const ownPromise = ownPosts(userId, user.handle, prior, (n) => {
       ownSoFar = n;
       if (step === 'posts') store.setProgress(userId, 'posts', n, 0).catch(() => {});
     });
@@ -160,6 +196,8 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
       links,
       now,
     });
+    if (ownRead?.lastYear) story.lastYear = ownRead.lastYear;
+    if (ownRead) story.ownRead = { source: ownRead.source, year: YEAR, at: now.toISOString() };
     const oldest = story.forgotten?.[0] ?? null;
     const rf = roastFacts({
       year: story.year,

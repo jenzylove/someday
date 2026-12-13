@@ -171,8 +171,9 @@ export async function putSummary(postId: string, text: string): Promise<void> {
 export async function storeOwnPosts(userId: string, posts: Post[]): Promise<void> {
   await upsertPosts(posts);
   await sql()`delete from own_posts where user_id = ${userId}`;
-  for (const p of posts) {
-    await sql()`insert into own_posts (user_id, post_id) values (${userId}, ${p.id}) on conflict do nothing`;
+  const ids = posts.map((p) => p.id);
+  if (ids.length) {
+    await sql()`insert into own_posts (user_id, post_id) select ${userId}, unnest(${ids}::text[]) on conflict do nothing`;
   }
 }
 
