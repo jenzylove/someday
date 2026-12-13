@@ -11,7 +11,7 @@ export default async (req: Request) => {
   const mode = new URL(req.url).searchParams.get('mode') === 'refresh' ? 'refresh' : 'full';
   const current = await getProgress(userId);
   const running =
-    current && !['done', 'error'].includes(current.step) && Date.now() - new Date(current.updated_at).getTime() < 3 * 60_000;
+    current && !['done', 'error', 'queued'].includes(current.step) && Date.now() - new Date(current.updated_at).getTime() < 3 * 60_000;
   if (running) return;
   await runRead(userId, mode);
 };

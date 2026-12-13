@@ -81,3 +81,35 @@ describe('own post depth', () => {
     expect(yearTotals([], 2025, [])).toMatchObject({ posts: 0, views: 0, likes: 0, best: null });
   });
 });
+
+describe('biggest post and stale stories', async () => {
+  const { biggest, rankBy, isStale, STORY_VERSION } = await import('./story');
+  const a = post('2026-02-01T00:00:00Z', 900, 2000);
+  const b = post('2026-02-02T00:00:00Z', 10, 50000);
+  const c = post('2026-02-03T00:00:00Z', 50, null);
+
+  it('ranks by views when most posts have them, by likes otherwise', () => {
+    expect(rankBy([a, b, c])).toBe('views');
+    expect(biggest([a, b, c]).map((p) => p.id)).toEqual([b.id, a.id, c.id]);
+    expect(rankBy([c, post('2026-02-04T00:00:00Z', 3, null)])).toBe('likes');
+    expect(biggest([a, c], 'likes')[0].id).toBe(a.id);
+  });
+
+  it('marks stories without a timeline or with an older version as stale', () => {
+    expect(isStale(null)).toBe(false);
+    expect(isStale({ version: undefined, timeline: undefined })).toBe(true);
+    expect(isStale({ version: 1, timeline: [] })).toBe(true);
+    expect(isStale({ version: STORY_VERSION, timeline: [] })).toBe(false);
+  });
+
+  it('stamps new stories and ranks made.best by views', () => {
+    const s = buildStory({
+      user: { handle: 'me', name: null, avatar: null }, saves: [], cap: 200, ownPosts: [a, b, c],
+      personas: [], lanes: [], roast: [], links: { total: 0, alive: 0, dead: 0, blocked: 0 }, now,
+    });
+    expect(s.version).toBe(STORY_VERSION);
+    expect(s.made?.best?.id).toBe(b.id);
+    expect(s.made?.rankedBy).toBe('views');
+    expect(isStale(s)).toBe(false);
+  });
+});

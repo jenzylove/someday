@@ -45,7 +45,7 @@ describe('story builder', () => {
 
   it('only counts own posts from this year, and sums only known views', () => {
     expect(story.made).toMatchObject({ posts: 2, views: 500, postsWithViews: 1, likes: 100 });
-    expect(story.made?.best?.metrics.likes).toBe(90);
+    expect(story.made?.best?.metrics.likes).toBe(10); // ranked by views: the 500 view post beats one with no views
     expect(story.made?.best?.url).toContain('x.com/a/status/');
   });
 

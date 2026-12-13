@@ -1,4 +1,4 @@
-import { bangers, busiestMonth, byMonth, engagement, inYear, readingMinutes, topAuthors } from './stats';
+import { busiestMonth, byMonth, engagement, inYear, readingMinutes, topAuthors } from './stats';
 import type { LinkTally } from './links';
 import type { Lane, MonthCount, Persona, Post } from './types';
 
@@ -30,6 +30,8 @@ export function preview(p: Post): PostPreview {
 }
 
 export interface Story {
+  /** Shape version. Stories below STORY_VERSION are read again on the next visit. */
+  version?: number;
   year: number;
   user: { handle: string; name: string | null; avatar: string | null };
   saves: {
@@ -52,7 +54,9 @@ export interface Story {
     postsWithViews: number;
     likes: number;
     busiestMonth: MonthCount | null;
-    best: PostPreview | null;
+    best: PostPreview | null; // the most viewed post (most liked when X gave no views)
+    /** What `best` and `bangers` were ranked by. */
+    rankedBy?: 'views' | 'likes';
     bangers: PostPreview[];
   } | null;
   lanes: (Lane & { proof: PostPreview[] })[];
@@ -110,9 +114,32 @@ export function forgottenSaves(pile: Post[], now: Date, n = 3): Post[] {
     .slice(0, n);
 }
 
-/** The most engaging post, or null. */
+/** Bump when the story gains fields the app needs, so older stored stories are read again. */
+export const STORY_VERSION = 2;
+
+/** True when a stored story was built before the current shape and should be read again. */
+export function isStale(story: Pick<Story, 'version' | 'timeline'> | null): boolean {
+  return !!story && (!story.timeline || (story.version ?? 1) < STORY_VERSION);
+}
+
+/** What to rank own posts by: views when X gave views for most of them, likes otherwise. */
+export function rankBy(posts: Post[]): 'views' | 'likes' {
+  const withViews = posts.filter((p) => p.metrics.views !== null).length;
+  return posts.length > 0 && withViews * 2 >= posts.length ? 'views' : 'likes';
+}
+
+/** Own posts biggest first: by views (a post without views counts as 0), likes break ties; or by likes. */
+export function biggest(posts: Post[], by = rankBy(posts)): Post[] {
+  return [...posts].sort((a, b) =>
+    by === 'views'
+      ? (b.metrics.views ?? 0) - (a.metrics.views ?? 0) || b.metrics.likes - a.metrics.likes || engagement(b) - engagement(a)
+      : b.metrics.likes - a.metrics.likes || engagement(b) - engagement(a),
+  );
+}
+
+/** The biggest post, or null. */
 export function bestPost(posts: Post[]): Post | null {
-  return posts.length ? [...posts].sort((a, b) => engagement(b) - engagement(a) || (b.metrics.views ?? 0) - (a.metrics.views ?? 0))[0] : null;
+  return biggest(posts)[0] ?? null;
 }
 
 /** Totals for one year of own posts. */
@@ -150,6 +177,7 @@ export function buildStory(input: StoryInput): Story {
   const ownBest = own ? bestPost(own) : null;
 
   return {
+    version: STORY_VERSION,
     year: YEAR,
     user: input.user,
     saves: {
@@ -178,7 +206,8 @@ export function buildStory(input: StoryInput): Story {
           likes: own.reduce((s, p) => s + p.metrics.likes, 0),
           busiestMonth: busiestMonth(own),
           best: ownBest ? preview(ownBest) : null,
-          bangers: bangers(own, 6).map(preview),
+          rankedBy: rankBy(own),
+          bangers: biggest(own).slice(0, 8).map(preview),
         }
       : null,
     lanes: own ? input.lanes.map((l) => ({ ...l, proof: proof(l.postIds, own, 2) })) : [],
