@@ -48,6 +48,13 @@ export async function deployToNewSite(token: string, html: string): Promise<stri
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({}),
   });
+  // Some teams lock every new site behind a Netlify login. The page is meant to be public, so open the live site
+  // (previews stay protected). Best effort: if the team does not allow it, the site still deploys.
+  await call(token, `/sites/${site.id}`, {
+    method: 'PATCH',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ sso_login_context: 'non_production' }),
+  }).catch((err) => console.error('open site', err));
   const sha = createHash('sha1').update(html).digest('hex');
   const deploy = await call<{ id: string; required?: string[] }>(token, `/sites/${site.id}/deploys`, {
     method: 'POST',

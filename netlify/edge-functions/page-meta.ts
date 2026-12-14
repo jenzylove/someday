@@ -1,4 +1,6 @@
-import type { Config, Context } from '@netlify/edge-functions';
+interface Context {
+  next: () => Promise<Response>;
+}
 
 // Link previews for a published page. X and other apps read the meta tags without running the app,
 // so the page's name and real numbers are written into the HTML here. Drafts keep the plain tags.
@@ -67,4 +69,4 @@ export default async (req: Request, context: Context) => {
   return new Response(html, { status: res.status, headers });
 };
 
-export const config: Config = { path: '/u/*' };
+export const config = { path: '/u/*' };
