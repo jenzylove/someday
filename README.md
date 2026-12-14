@@ -6,6 +6,15 @@ Sign in with X. Someday reads the posts you saved and shows you the people you w
 
 Built for Netlify Unwrapped 2026, Track 2 (year in review).
 
+## For judges
+
+- **Live:** https://someday-166.netlify.app
+- **See a real one, no sign in:** [@Dollar782's page](https://someday-166.netlify.app/u/Dollar782) and [the real story behind it](https://someday-166.netlify.app/real), the owner's own 2026, shared on purpose. No other person's story is ever public.
+- **Sign in takes about a minute.** Sign in with X, then watch it read.
+- **What we read:** your bookmarks (up to 100 on the first read) and your own posts from this year (up to 150). We ask to remove a bookmark only when you tap Let go. Delete everything with one button.
+- **Spending is capped:** a daily budget for the whole app and a smaller one per person, both checked before every paid call to X, Apify or the AI. If you hit it, you see one plain sentence and everything stays saved.
+- **Netlify:** AI Gateway writes every word the AI writes. Netlify Database keeps the pile, the story, the board and serves every portfolio page.
+
 ## Try it
 
 1. Open the site and tap **Sign in with X**.
@@ -13,7 +22,7 @@ Built for Netlify Unwrapped 2026, Track 2 (year in review).
 3. Tap through your story: who you were trying to become (with the saves that prove it), your pile, the accounts you kept saving, the save you forgot, your reading debt, then what you made: your year month by month, your biggest post, this year against last year, what you post about, the roast, and a live preview of the page we built you. After every number, one line that names something real from your year.
 4. **Clear your pile**: Got it, Keep for 2027, or Let go (removes the bookmark on X).
 5. **Your portfolio** at `/u/your-handle`: edit the words, pick a look, publish, and put it on your own Netlify site if you like.
-6. **The board** at `/board`: the accounts and personas saved most by everyone so far.
+6. **The board** at `/board`: the accounts and personas saved most by everyone. It opens once five people have read their year, and never shows a row fewer than three people share.
 
 ## What is real
 

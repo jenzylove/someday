@@ -130,11 +130,17 @@
 @media (min-width: 900px) {
   .hero {
     grid-template-columns: 1.25fr 1fr;
-    padding: 56px 36px 96px;
+    padding: 36px 36px 64px;
     min-height: calc(100dvh - 70px);
   }
   .hero-device {
-    width: 380px;
+    /* never taller than the screen under the header, so the frame is never cut off */
+    width: clamp(280px, calc((100dvh - 70px - 72px - 20px) * 9 / 16), 380px);
+    align-self: start;
+    margin-top: 8px;
+  }
+  .hero h1 {
+    font-size: clamp(40px, min(7.4vw, 11.5dvh), 100px);
   }
 }
 
@@ -634,4 +640,17 @@
 .closing h2 .serif {
   font-size: 1.08em;
   letter-spacing: -0.01em;
+}
+
+/* A real, published example, so a visitor can see it working before signing in. */
+.real-line {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.real-line a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
