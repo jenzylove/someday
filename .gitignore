@@ -30,3 +30,6 @@ dist-ssr
 *.pem
 *.key
 .netlify/
+
+# local notes
+CLAUDE.md
