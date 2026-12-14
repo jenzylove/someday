@@ -1419,3 +1419,20 @@
     animation: none;
   }
 }
+
+/* The label on a public replay, so nobody mistakes whose story it is. */
+.st-label {
+  position: absolute;
+  top: 26px;
+  left: 14px;
+  z-index: 6;
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font: 600 11px/1.2 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.02em;
+  background: rgba(13, 13, 13, 0.72);
+  color: #f4f1ea;
+  pointer-events: none;
+  max-width: calc(100% - 72px);
+}

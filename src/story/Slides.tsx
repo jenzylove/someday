@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { plain, post } from '../lib/api';
 import type { NoteKey, PostPreview, Slide, Story } from '../core/story';
 import { full, hours, MONTHS, plural, short } from '../lib/format';
 import { at, Face, Fit, Line, Marquee, MiniPost, Odo, Shape, Words } from './bits';
@@ -11,6 +13,8 @@ export interface SlideCtx {
   onSaveCard: () => void;
   onReplay: () => void;
   note: string | null;
+  /** True only in the signed in player. Example and replay stories never call the API. */
+  live?: boolean;
 }
 
 /** How long each entrance takes. The progress segment fills over the same time. */
@@ -71,7 +75,7 @@ export function SlideView(ctx: SlideCtx) {
     case 'become':
       return <Become story={ctx.story} />;
     case 'site':
-      return <Site story={ctx.story} />;
+      return <Site story={ctx.story} live={ctx.live} />;
     case 'count':
       return <ColdOpen story={ctx.story} />;
     case 'month':
@@ -306,7 +310,7 @@ function PersonaSlide({ story, index }: { story: Story; index: number }) {
   const n = story.personas.length;
   return (
     <div className="sl-body sl-persona">
-      <Shape kind={index % 2 ? 'burst' : 'disc'} d={100} style={{ left: '-14cqw', top: '9cqh', width: '64cqw' }} />
+      <Shape kind={index % 2 ? 'burst' : 'disc'} d={100} style={{ left: '-12cqw', top: '4cqh', width: '52cqw' }} />
       <p className="k">
         <Line d={100}>{`Exhibit ${String.fromCharCode(65 + index)}`}</Line>
         <Line d={160} className="k-r">
@@ -686,7 +690,21 @@ function Lanes({ story }: { story: Story }) {
 }
 
 /** The portfolio we built from the year, playing inside a browser, so you see it is yours before you open it. */
-function Site({ story }: { story: Story }) {
+function Site({ story, live }: { story: Story; live?: boolean }) {
+  const [pub, setPub] = useState<'idle' | 'working' | 'live'>('idle');
+  const [msg, setMsg] = useState<string | null>(null);
+  const publish = async () => {
+    setPub('working');
+    setMsg(null);
+    try {
+      await post('/api/page', {});
+      await post('/api/page/publish', { published: true });
+      setPub('live');
+    } catch (err) {
+      setPub('idle');
+      setMsg(plain(err));
+    }
+  };
   const m = story.made && story.made.posts > 0 ? story.made : null;
   const host = typeof window !== 'undefined' ? window.location.host : 'someday';
   const name = story.user.name ?? story.user.handle;
@@ -753,19 +771,41 @@ function Site({ story }: { story: Story }) {
           </div>
         </div>
       </div>
-      <div className="acts">
-        <Link to={`/u/${story.user.handle}`} className="act main rise" style={at(900)}>
-          Get my page <span>→</span>
-        </Link>
-      </div>
-      <p className="k sm center">
-        <Line d={1050}>Free. Share the link, or put it on your own Netlify site.</Line>
-      </p>
+      {pub === 'live' ? (
+        <div className="acts">
+          <Link to={`/u/${story.user.handle}`} className="act main">
+            Open my live page <span>→</span>
+          </Link>
+          <a className="act" href="/api/auth/netlify/start">
+            Put it on my own Netlify site <span>→</span>
+          </a>
+          <p className="k sm center">
+            {host}/u/{story.user.handle} is live. Anyone with the link can see it.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="acts">
+            {live ? (
+              <button className="act main rise" style={at(900)} onClick={publish} disabled={pub === 'working'}>
+                {pub === 'working' ? 'Publishing…' : 'Publish my page'} <span>→</span>
+              </button>
+            ) : (
+              <Link to={`/u/${story.user.handle}`} className="act main rise" style={at(900)}>
+                See the page <span>→</span>
+              </Link>
+            )}
+          </div>
+          <p className="k sm center">
+            <Line d={1050}>{msg ?? 'Free. One tap makes it public. Then put it on your own Netlify site if you like.'}</Line>
+          </p>
+        </>
+      )}
     </div>
   );
 }
 
-function Share({ story, onSaveCard, onReplay, note }: SlideCtx) {
+function Share({ story, onSaveCard, onReplay, note, live }: SlideCtx) {
   const bits = [
     plural(story.saves.read, 'save'),
     story.personas.length ? plural(story.personas.length, 'persona') : null,
@@ -780,9 +820,9 @@ function Share({ story, onSaveCard, onReplay, note }: SlideCtx) {
       <h2 className="h xxl">
         <Line d={200}>Now</Line>
         <Line d={300}>
-          <span className="ser acc">clear</span>
+          <span className="ser acc">send</span>
         </Line>
-        <Line d={400}>the pile.</Line>
+        <Line d={400}>your page.</Line>
       </h2>
       <p className="emojis rise" style={at(550)}>
         {story.personas.map((p) => (
@@ -794,13 +834,26 @@ function Share({ story, onSaveCard, onReplay, note }: SlideCtx) {
       </p>
       <div className="push" />
       <div className="acts">
-        <Link to="/clear" className="act main rise" style={at(650)}>
-          Clear your pile <span>→</span>
-        </Link>
-        <Link to={`/u/${story.user.handle}`} className="act rise" style={at(730)}>
-          Open your portfolio <span>→</span>
-        </Link>
-        <div className="act-row rise" style={at(810)}>
+        {live === false ? (
+          <>
+            <a href="/api/auth/x/start" className="act main rise" style={at(650)}>
+              Make yours <span>→</span>
+            </a>
+            <Link to={`/u/${story.user.handle}`} className="act rise" style={at(730)}>
+              Open @{story.user.handle}'s page <span>→</span>
+            </Link>
+          </>
+        ) : (
+          <>
+            <Link to={`/u/${story.user.handle}`} className="act main rise" style={at(650)}>
+              Open your page <span>→</span>
+            </Link>
+            <Link to="/clear" className="act rise" style={at(730)}>
+              Clear your pile <span>→</span>
+            </Link>
+          </>
+        )}
+        {live !== false && <div className="act-row rise" style={at(810)}>
           <button className="act sm" onClick={onSaveCard}>
             Save the card
           </button>
@@ -810,7 +863,7 @@ function Share({ story, onSaveCard, onReplay, note }: SlideCtx) {
           <button className="act sm" onClick={onReplay}>
             Again
           </button>
-        </div>
+        </div>}
       </div>
       {note && <p className="k sm mt">{note}</p>}
     </div>

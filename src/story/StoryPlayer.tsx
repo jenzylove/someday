@@ -19,7 +19,7 @@ const BEAT_MS = 700;
  * The story, tapped through like an Instagram story. Nothing moves on its own:
  * a segment fills while a slide makes its entrance, then the slide waits for you.
  */
-export function StoryPlayer({ story, onClose, start = 0 }: { story: Story; onClose: () => void; start?: number }) {
+export function StoryPlayer({ story, onClose, start = 0, live = true, label }: { story: Story; onClose: () => void; start?: number; live?: boolean; label?: string }) {
   const list = useMemo(() => slideList(story), [story]);
   const [pos, setPos] = useState<Pos>({ i: Math.min(Math.max(0, start), list.length - 1), prev: null, dir: 1, ox: '50%', oy: '50%' });
   const [beat, setBeat] = useState(0);
@@ -156,13 +156,15 @@ export function StoryPlayer({ story, onClose, start = 0 }: { story: Story; onClo
               aria-hidden={!cur}
             >
               <div className={`sl ${tone(n)}`}>
-                <SlideView story={story} slide={list[n]} beat={cur ? beat : 0} onSaveCard={saveCard} onReplay={replay} note={cur ? note : null} />
+                <SlideView story={story} slide={list[n]} beat={cur ? beat : 0} onSaveCard={saveCard} onReplay={replay} note={cur ? note : null} live={live} />
               </div>
             </div>
           );
         })}
 
         <div className="st-grain" aria-hidden="true" />
+
+        {label && <p className={`st-label ${tone(i)}`}>{label}</p>}
 
         <div className={`st-bars ${tone(i)}`} aria-hidden="true">
           {list.map((s, n) => {
