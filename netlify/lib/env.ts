@@ -43,7 +43,7 @@ export const env = {
   },
   /** Most one person can cost in a day, on top of the daily budget for everyone. */
   get userDailyBudgetUsd() {
-    return num('USER_DAILY_BUDGET_USD', 1.5);
+    return num('USER_DAILY_BUDGET_USD', 3);
   },
   get dailyBudgetUsd() {
     return num('DAILY_BUDGET_USD', 25);
