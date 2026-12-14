@@ -29,6 +29,22 @@ export const env = {
   get netlifyClientSecret() {
     return process.env.NETLIFY_OAUTH_CLIENT_SECRET ?? '';
   },
+  /** The one account whose real story is public at /real, only while its page is published. Empty turns it off. */
+  get showcaseHandle() {
+    return process.env.SHOWCASE_HANDLE ?? 'Dollar782';
+  },
+  /** The board stays closed until this many people have a story. */
+  get boardMinPeople() {
+    return num('BOARD_MIN_PEOPLE', 5);
+  },
+  /** A board row needs at least this many people, so no row points at one person. */
+  get boardMinRow() {
+    return num('BOARD_MIN_ROW', 3);
+  },
+  /** Most one person can cost in a day, on top of the daily budget for everyone. */
+  get userDailyBudgetUsd() {
+    return num('USER_DAILY_BUDGET_USD', 1.5);
+  },
   get dailyBudgetUsd() {
     return num('DAILY_BUDGET_USD', 25);
   },
@@ -36,10 +52,10 @@ export const env = {
     return Math.min(num('MAX_OWN_POSTS', 1200), 3200);
   },
   get maxOwnPostsOthers() {
-    return Math.min(num('MAX_OWN_POSTS_OTHERS', 400), 3200);
+    return Math.min(num('MAX_OWN_POSTS_OTHERS', 150), 3200);
   },
   get maxBookmarks() {
-    return Math.min(num('MAX_BOOKMARKS', 200), 800);
+    return Math.min(num('MAX_BOOKMARKS', 100), 800);
   },
   // Prices are settings so they can match the X developer console without a code change.
   get prices() {

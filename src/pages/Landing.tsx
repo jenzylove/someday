@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { get } from '../lib/api';
-import { useReveal, useToast } from '../lib/hooks';
+import { useReveal, useShowcase, useToast } from '../lib/hooks';
 import type { Me } from '../lib/types';
 import { Face, Line, Marquee, Odo, Shape, Words } from '../story/bits';
 import { HeroStory } from './HeroStory';
@@ -102,6 +102,7 @@ export function Landing() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params]);
 
+  const real = useShowcase();
   const signedIn = !!me?.user;
   const cta = (cls = 'btn big-cta') =>
     signedIn ? (
@@ -139,6 +140,11 @@ export function Landing() {
             {cta()}
             <span className="kick">Free · one tap · delete anytime</span>
           </div>
+          {real && (
+            <p className="real-line rise" style={{ ['--d' as string]: '900ms' }}>
+              See a real one: <Link to={`/u/${real}`}>@{real}'s page</Link> · <Link to="/real">watch the real story</Link>
+            </p>
+          )}
           <p className="kick nf-line rise" style={{ ['--d' as string]: '950ms' }}>
             Written by <b>Netlify AI Gateway</b> · kept in <b>Netlify Database</b>
           </p>

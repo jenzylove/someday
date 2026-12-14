@@ -54,3 +54,15 @@ export function useToast(): [string | null, (msg: string) => void] {
   };
   return [msg, show];
 }
+
+/** The handle of the public real example, or null while it is private. */
+export function useShowcase(): string | null {
+  const [handle, setHandle] = useState<string | null>(null);
+  useEffect(() => {
+    fetch('/api/showcase?meta=1')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b: { handle?: string } | null) => setHandle(b?.handle ?? null))
+      .catch(() => null);
+  }, []);
+  return handle;
+}

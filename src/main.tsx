@@ -8,6 +8,7 @@ const AppPage = lazy(() => import('./pages/AppPage'));
 const Clear = lazy(() => import('./pages/Clear'));
 const Portfolio = lazy(() => import('./pages/Portfolio'));
 const Board = lazy(() => import('./pages/Board'));
+const Real = lazy(() => import('./pages/Real'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 // Dev only previews of the story and the reading screen. import.meta.env.DEV is false in builds, so these drop out.
 const DevStory = import.meta.env.DEV ? lazy(() => import('./dev/DevStory').then((m) => ({ default: m.DevStory }))) : null;
@@ -26,6 +27,7 @@ createRoot(document.getElementById('root')!).render(
           <Route path="/clear" element={<Clear />} />
           <Route path="/u/:handle" element={<Portfolio />} />
           <Route path="/board" element={<Board />} />
+          <Route path="/real" element={<Real />} />
           {DevStory && <Route path="/dev/story" element={<DevStory />} />}
           {DevReading && <Route path="/dev/reading" element={<DevReading />} />}
           {DevPortfolio && <Route path="/dev/portfolio" element={<DevPortfolio />} />}
