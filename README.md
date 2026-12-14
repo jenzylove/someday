@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://someday-166.netlify.app"><img src="https://img.shields.io/badge/live-someday--166.netlify.app-c8ff2e?style=flat-square&labelColor=0d0d0d" alt="Live site"></a>
+  <a href="https://youtu.be/QelZ3bgjUbg"><img src="https://img.shields.io/badge/demo-watch%20on%20YouTube-ff5b1f?style=flat-square&labelColor=0d0d0d&logo=youtube&logoColor=white" alt="Demo video"></a>
   <a href="https://someday-166.netlify.app/real"><img src="https://img.shields.io/badge/real%20story-no%20sign%20in-ff4f9a?style=flat-square&labelColor=0d0d0d" alt="Real story, no sign in"></a>
   <a href="https://github.com/jenzylove/someday/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/jenzylove/someday/ci.yml?branch=master&style=flat-square&labelColor=0d0d0d&label=CI" alt="CI"></a>
   <img src="https://img.shields.io/badge/built%20for-Netlify%20Unwrapped%202026-32e6e2?style=flat-square&labelColor=0d0d0d" alt="Built for Netlify Unwrapped 2026">
@@ -27,6 +28,7 @@
 | | |
 |---|---|
 | **Live site** | https://someday-166.netlify.app |
+| **Demo video (2 min)** | [youtu.be/QelZ3bgjUbg](https://youtu.be/QelZ3bgjUbg) |
 | **A real story, no sign in** | [someday-166.netlify.app/real](https://someday-166.netlify.app/real), the owner's own 2026, shared on purpose |
 | **A real portfolio page** | [someday-166.netlify.app/u/Dollar782](https://someday-166.netlify.app/u/Dollar782) |
 | **The same page on its owner's own Netlify site** | [bucolic-cat-f43b7e.netlify.app](https://bucolic-cat-f43b7e.netlify.app) |
