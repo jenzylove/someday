@@ -21,9 +21,15 @@ export async function spentToday(): Promise<number> {
   return Number(rows[0]?.total ?? 0);
 }
 
+/** What this person cost today. If the ledger cannot be read, only the app budget applies, so nobody is locked out. */
 export async function userSpentToday(userId: string): Promise<number> {
-  const rows = await sql()<{ usd: string | null }>`select usd from user_spend where day = ${today()} and user_id = ${userId}`;
-  return Number(rows[0]?.usd ?? 0);
+  try {
+    const rows = await sql()<{ usd: string | null }>`select usd from user_spend where day = ${today()} and user_id = ${userId}`;
+    return Number(rows[0]?.usd ?? 0);
+  } catch (err) {
+    console.error('user spend read', err);
+    return 0;
+  }
 }
 
 /** True when this call still fits inside today's budget, and inside this person's share of it. */
@@ -46,9 +52,14 @@ export async function record(kind: SpendKind, usd: number): Promise<void> {
   await sql()`insert into spend (day, kind, usd) values (${today()}, ${kind}, ${usd})
     on conflict (day, kind) do update set usd = spend.usd + excluded.usd`;
   const id = who.getStore();
-  if (id)
-    await sql()`insert into user_spend (day, user_id, usd) values (${today()}, ${id}, ${usd})
-      on conflict (day, user_id) do update set usd = user_spend.usd + excluded.usd`;
+  if (id) {
+    try {
+      await sql()`insert into user_spend (day, user_id, usd) values (${today()}, ${id}, ${usd})
+        on conflict (day, user_id) do update set usd = user_spend.usd + excluded.usd`;
+    } catch (err) {
+      console.error('user spend write', err);
+    }
+  }
 }
 
 /** The whole app has used today's budget. */

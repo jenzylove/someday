@@ -64,7 +64,11 @@ export async function markRead(id: string): Promise<void> {
 
 export async function deleteUser(id: string): Promise<void> {
   await sql()`delete from users where id = ${id}`;
-  await sql()`delete from user_spend where user_id = ${id}`;
+  try {
+    await sql()`delete from user_spend where user_id = ${id}`;
+  } catch {
+    // the ledger may not exist yet; nothing of theirs is in it then
+  }
   // Drop post text nobody else has saved or written, so nothing of theirs is left behind.
   await sql()`delete from posts p where not exists (select 1 from saves s where s.post_id = p.id)
     and not exists (select 1 from own_posts o where o.post_id = p.id)`;
