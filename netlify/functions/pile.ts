@@ -3,7 +3,7 @@ import type { SaveState } from '../../src/core/types';
 import { summarise } from '../lib/ai';
 import { requireUser } from '../lib/auth';
 import { fail, json, messages, readBody, safely } from '../lib/http';
-import { BudgetError } from '../lib/spend';
+import { BudgetError, forUser, UserCapError } from '../lib/spend';
 import { nextInPile, pileCounts, putSummary, setSaveState, undoSave } from '../lib/store';
 import { removeBookmark, XError } from '../lib/x-api';
 
@@ -36,7 +36,7 @@ export default async (req: Request, context: Context) =>
   safely(async () => {
     const userId = requireUser(req);
     if (userId instanceof Response) return userId;
-    if (req.method === 'GET') return next(userId);
+    if (req.method === 'GET') return forUser(userId, () => next(userId));
     if (req.method !== 'POST') return fail(messages.badRequest, 405);
 
     const postId = context.params.postId;
@@ -46,9 +46,10 @@ export default async (req: Request, context: Context) =>
 
     if (state === 'let_go') {
       try {
-        const gone = await removeBookmark(userId, postId);
+        const gone = await forUser(userId, () => removeBookmark(userId, postId));
         if (!gone) return fail(messages.xDown, 502);
       } catch (err) {
+        if (err instanceof UserCapError) return fail(messages.userCap, 429);
         if (err instanceof BudgetError) return fail(messages.full, 429);
         if (err instanceof XError) return fail(messages.xDown, 502);
         throw err;

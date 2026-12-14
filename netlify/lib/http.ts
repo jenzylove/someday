@@ -10,6 +10,7 @@ export const messages = {
   signIn: 'Sign in with X to see this.',
   xDown: "X didn't answer. Try again in a minute.",
   full: 'Someday is full for today. Come back tomorrow.',
+  userCap: "You've used today's share for your account. Everything is saved, so come back tomorrow.",
   notFound: "That page isn't here.",
   generic: 'Something went wrong on our side. Try again in a minute.',
   badRequest: "That request didn't make sense to us.",

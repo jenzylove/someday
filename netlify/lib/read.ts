@@ -11,7 +11,7 @@ import { readOwnPostsFromApify } from './apify-api';
 import { env } from './env';
 import { messages } from './http';
 import { checkLinks } from './link-check';
-import { BudgetError } from './spend';
+import { BudgetError, forUser, UserCapError } from './spend';
 import * as store from './store';
 import { ownPostsCap, ownReadPrice, readBookmarks, readOwnPostsFromX, readPostsById, XError } from './x-api';
 
@@ -128,6 +128,10 @@ function mergeOwn(newer: Post[], older: Post[]): Post[] {
  * can show it live. `refresh` only pays for saves newer than the ones already stored.
  */
 export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise<void> {
+  return forUser(userId, () => readFor(userId, mode));
+}
+
+async function readFor(userId: string, mode: 'full' | 'refresh'): Promise<void> {
   const user = await store.getUser(userId);
   if (!user) return;
   const max = env.maxBookmarks;
@@ -255,7 +259,7 @@ export async function runRead(userId: string, mode: 'full' | 'refresh'): Promise
   } catch (err) {
     console.error('read', err);
     const message =
-      err instanceof BudgetError ? messages.full : err instanceof XError ? messages.xDown : messages.generic;
+      err instanceof UserCapError ? messages.userCap : err instanceof BudgetError ? messages.full : err instanceof XError ? messages.xDown : messages.generic;
     await store.setProgress(userId, 'error', 0, 0, message);
   }
 }

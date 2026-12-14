@@ -64,6 +64,7 @@ export async function markRead(id: string): Promise<void> {
 
 export async function deleteUser(id: string): Promise<void> {
   await sql()`delete from users where id = ${id}`;
+  await sql()`delete from user_spend where user_id = ${id}`;
   // Drop post text nobody else has saved or written, so nothing of theirs is left behind.
   await sql()`delete from posts p where not exists (select 1 from saves s where s.post_id = p.id)
     and not exists (select 1 from own_posts o where o.post_id = p.id)`;
@@ -270,7 +271,7 @@ export async function boardData(): Promise<{
     where p.author_handle is not null
     group by p.author_handle
     order by people desc, handle asc
-    limit 10`;
+    limit 40`;
   const personas = await sql()<{ user_id: string; name: string }>`
     select user_id, unnest(persona_names) as name from stories`;
   return {

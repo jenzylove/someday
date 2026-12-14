@@ -1,6 +1,7 @@
 import { parseTheme, THEMES, type ThemeId } from '../../src/core/ai-parse';
 import { pickTheme, writeBio } from './ai';
 import { BIO_VERSION, buildPageData, storyStamp, type PageData } from './page-data';
+import { forUser } from './spend';
 import { getPageByUser, getStory, getUser, keptSaves, putPage, type PageRow } from './store';
 
 export interface PageEdits {
@@ -17,7 +18,11 @@ function clean(v: unknown, max: number): string | null {
 }
 
 /** Build or update a user's page from their latest story, keeping their own words, theme and hidden personas. */
-export async function savePage(userId: string, body: PageEdits = {}): Promise<PageRow<PageData> | null> {
+export function savePage(userId: string, body: PageEdits = {}): Promise<PageRow<PageData> | null> {
+  return forUser(userId, () => buildPage(userId, body));
+}
+
+async function buildPage(userId: string, body: PageEdits): Promise<PageRow<PageData> | null> {
   const [story, user, existing, kept] = await Promise.all([
     getStory(userId),
     getUser(userId),
