@@ -32,3 +32,30 @@ export function personaBoard(rows: { userId: string; name: string }[], n = 10): 
     .sort((a, b) => b.people - a.people || a.label.localeCompare(b.label))
     .slice(0, n);
 }
+
+export interface PublicBoard {
+  open: boolean;
+  people: number | null;
+  authors: { handle: string; name: string | null; avatar: string | null; people: number }[];
+  personas: BoardRow[];
+}
+
+/**
+ * The board shows nothing until enough people have used the app, and never a row so small it could point at one person.
+ * Below the floor it says only that it is not open yet.
+ */
+export function publicBoard(
+  data: { people: number; authors: PublicBoard['authors']; personas: { userId: string; name: string }[] },
+  minPeople = 5,
+  minRow = 3,
+): PublicBoard {
+  if (data.people < minPeople) return { open: false, people: null, authors: [], personas: [] };
+  return {
+    open: true,
+    people: data.people,
+    authors: data.authors.filter((a) => a.people >= minRow).slice(0, 10),
+    personas: personaBoard(data.personas, 50)
+      .filter((p) => p.people >= minRow)
+      .slice(0, 10),
+  };
+}

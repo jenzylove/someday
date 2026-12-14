@@ -78,6 +78,7 @@ export function DevBoard() {
   return (
     <Board
       preview={{
+        open: true,
         people: 1284,
         authors: [
           { handle: 'paulg', name: 'Paul Graham', avatar: null, people: 412 },

@@ -137,3 +137,14 @@
   white-space: normal;
   line-height: 1.05;
 }
+
+.bd-real {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+.bd-real a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

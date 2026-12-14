@@ -1,26 +1,23 @@
 import { useEffect, useState } from 'react';
-import type { BoardRow } from '../core/board';
+import type { PublicBoard } from '../core/board';
 import { Avatar } from '../components/Avatar';
 import { Footer } from '../components/Footer';
 import { Header } from '../components/Header';
 import { get, plain } from '../lib/api';
 import { full, plural } from '../lib/format';
-import { useReveal } from '../lib/hooks';
+import { useReveal, useShowcase } from '../lib/hooks';
 import { Line } from '../story/bits';
 import type { Me } from '../lib/types';
 import './board.css';
 
-export interface BoardData {
-  people: number;
-  authors: { handle: string; name: string | null; avatar: string | null; people: number }[];
-  personas: BoardRow[];
-}
+export type BoardData = PublicBoard;
 
 export default function Board({ preview }: { preview?: BoardData } = {}) {
   const [data, setData] = useState<BoardData | null>(preview ?? null);
   const [error, setError] = useState<string | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const ref = useReveal<HTMLDivElement>();
+  const real = useShowcase();
 
   useEffect(() => {
     if (!preview) get<BoardData>('/api/board').then(setData, (e) => setError(plain(e)));
@@ -44,7 +41,9 @@ export default function Board({ preview }: { preview?: BoardData } = {}) {
             <Line d={340}>2026.</Line>
           </h1>
           <p className="bd-people">
-            {data ? (
+            {data && !data.open ? (
+              'Not enough people yet. The board opens once five people have read their year, and it never shows a row fewer than three people share.'
+            ) : data && data.people !== null ? (
               <>
                 From <b className="bd-big">{plural(data.people, 'person', 'people')}</b> so far. Counts are people, not saves, so one big saver
                 can't tip it.
@@ -57,9 +56,15 @@ export default function Board({ preview }: { preview?: BoardData } = {}) {
           </p>
         </section>
 
-        {data && data.people === 0 && (
+        {real && (
+          <p className="bd-real rv">
+            See a real one: <a href={`/u/${real}`}>@{real}'s page</a> · <a href="/real">watch the real story</a>
+          </p>
+        )}
+
+        {data && !data.open && (
           <section className="bd-empty">
-            <p>Nobody is on the board yet. Be the first.</p>
+            <p>Add your year and help open it.</p>
             <a className="btn mark" href="/api/auth/x/start">
               Sign in with X
             </a>
